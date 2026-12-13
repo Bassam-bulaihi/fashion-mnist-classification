@@ -1,0 +1,12 @@
+numpy
+pandas
+matplotlib
+seaborn
+scikit-learn
+tensorflow
+joblib
+notebook
+ipykernel
+nbconvert
+kaggle
+reportlab

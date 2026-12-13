@@ -1,0 +1,27 @@
+{
+  "Random Forest": {
+    "params": {
+      "max_depth": 20,
+      "max_features": "sqrt",
+      "n_estimators": 200
+    },
+    "cv_acc": 0.8537000070732929,
+    "val": {
+      "accuracy": 0.8753,
+      "macro_f1": 0.873651422469765
+    },
+    "train_time_s": 7.1677772998809814
+  },
+  "SVM (PCA-50 + RBF)": {
+    "params": {
+      "svc__C": "10",
+      "svc__gamma": "scale"
+    },
+    "cv_acc": 0.8615002772022854,
+    "val": {
+      "accuracy": 0.8937,
+      "macro_f1": 0.8934463089071644
+    },
+    "train_time_s": 7.73819637298584
+  }
+}

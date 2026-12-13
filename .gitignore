@@ -1,0 +1,20 @@
+# Environment
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Data (download from Kaggle: zalando-research/fashionmnist)
+data/
+
+# Saved models
+*.keras
+*.h5
+*.joblib
+
+# Secrets
+kaggle.json
+access_token
+.env
+
+# Course handout (not ours to publish)
+AI_Project_Requirements_481.pdf

@@ -1,0 +1,82 @@
+{
+  "test_results": [
+    {
+      "Model": "Random Forest",
+      "Test accuracy": 0.8814,
+      "Macro F1": 0.8797750091797628,
+      "Train time (s)": 7.1677772998809814,
+      "Inference on 10k (s)": 0.08855199813842773
+    },
+    {
+      "Model": "SVM (PCA-50 + RBF)",
+      "Test accuracy": 0.8959,
+      "Macro F1": 0.8954937490502166,
+      "Train time (s)": 7.73819637298584,
+      "Inference on 10k (s)": 6.152361631393433
+    },
+    {
+      "Model": "CNN",
+      "Test accuracy": 0.9321,
+      "Macro F1": 0.9314488615754855,
+      "Train time (s)": 84.58170008659363,
+      "Inference on 10k (s)": 0.5905783176422119
+    }
+  ],
+  "cnn_epochs": 15,
+  "cnn_params": 467818,
+  "cnn_best_val_acc": 0.9291999936103821,
+  "top_confusions": [
+    [
+      "Shirt",
+      "T-shirt/top",
+      140
+    ],
+    [
+      "Shirt",
+      "Coat",
+      60
+    ],
+    [
+      "T-shirt/top",
+      "Shirt",
+      47
+    ],
+    [
+      "Pullover",
+      "Coat",
+      46
+    ],
+    [
+      "Shirt",
+      "Pullover",
+      44
+    ]
+  ],
+  "classic": {
+    "Random Forest": {
+      "params": {
+        "max_depth": 20,
+        "max_features": "sqrt",
+        "n_estimators": 200
+      },
+      "cv_acc": 0.8537000070732929,
+      "val": {
+        "accuracy": 0.8753,
+        "macro_f1": 0.873651422469765
+      },
+      "train_time_s": 7.1677772998809814
+    },
+    "SVM (PCA-50 + RBF)": {
+      "params": {
+        "svc__C": "10",
+        "svc__gamma": "scale"
+      },
+      "cv_acc": 0.8615002772022854,
+      "val": {
+        "accuracy": 0.8937,
+        "macro_f1": 0.8934463089071644
+      },
+      "train_time_s": 7.73819637298584
+    }
+  }
+}
