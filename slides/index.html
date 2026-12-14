@@ -192,8 +192,11 @@ canvas.photo { background: var(--photo); border-radius: 6px; }
 .rule.on { opacity: 1; }
 .rule em { font-style: normal; font-weight: 600; color: var(--rf); }
 .mkn { width: 22px; height: 22px; border-radius: 50%; background: var(--rf); color: #fff; font: 600 13px var(--font); display: inline-flex; align-items: center; justify-content: center; flex: none; }
-.mk { position: absolute; width: 30px; height: 30px; border-radius: 50%; background: var(--rf); color: #fff; font: 600 16px var(--font); display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%) scale(.4); opacity: 0; box-shadow: 0 0 0 3px #fff; transition: all .4s var(--ease); }
+.mk { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: var(--rf); color: #fff; font: 600 16px var(--font); display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%) scale(.4); opacity: 0; box-shadow: 0 0 0 3px #fff; transition: all .4s var(--ease); }
 .mk.on { opacity: 1; transform: translate(-50%, -50%); }
+.pxb { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 3px var(--rf); opacity: 0; transition: opacity .4s; }
+.pxb.on { opacity: 1; }
+.tree line.cv.deep { stroke-width: 5; stroke-dasharray: 0 10; stroke-linecap: round; }
 .tree line { stroke: #C9CDD4; stroke-width: 3; transition: stroke .3s, stroke-width .3s; }
 .tree line.on { stroke: var(--rf); stroke-width: 6; }
 .tree circle { fill: #fff; stroke: #B8BDC6; stroke-width: 3; transition: fill .3s, stroke .3s; }
@@ -412,8 +415,8 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
     <div class="f-model a" data-at="600"><div class="pl">How it decides</div>
       <div class="m-body">
         <div class="steps">
-          <div class="step"><span class="num">1</span><div><b>Ask yes/no questions</b><span class="d">Real rules from tree 1:</span><div id="rfRules"></div></div></div>
-          <div class="step"><span class="num">2</span><div><b>Reach a leaf</b><span class="d">The answers lead to one guess</span></div></div>
+          <div class="step"><span class="num">1</span><div><b>Ask yes/no questions</b><span class="d">Real questions from tree 1 about the marked pixels (0 = black, 255 = white):</span><div id="rfRules"></div></div></div>
+          <div class="step"><span class="num">2</span><div><b>Reach a leaf</b><span class="d">17 more questions, then the leaf gives the guess</span></div></div>
           <div class="step"><span class="num">3</span><div><b>Repeat in 200 trees</b><span class="d">Each learned from different data</span></div></div>
           <div class="step"><span class="num">4</span><div><b>Average the answers</b><span class="d">The class with the highest average wins</span></div></div>
         </div>
@@ -425,8 +428,8 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
       <p class="big">Sneaker</p><p class="sub">All 200 trees agree.</p></div>
   </div>
   <aside class="notes"><ul>
-    <li>A decision tree asks <b>yes/no questions about single pixels</b>, like "is this spot empty?". The three rules shown are the real first questions our first tree asks, and the numbered dots show which pixels it looks at.</li>
-    <li>Brightness goes from 0 (empty) to 255. Pixels 1 and 2 are empty (0), pixel 3 is bright (223), so the tree goes left, left, right.</li>
+    <li>A decision tree asks <b>yes/no questions about single pixels</b>, like "is this spot empty?". The three rules shown are the real first questions our first tree asks; each numbered square on the photo is the exact pixel that question looks at.</li>
+    <li>Brightness goes from 0 (empty) to 255. Pixels 1 and 2 are empty (0), pixel 3 is bright (223), so the tree goes left, left, right. It then asks 17 more questions (20 in total) before reaching a leaf; the slide shows only the first three.</li>
     <li>The answers lead to a leaf, which is the tree's guess. All 200 trees do this, each trained on a random part of the data. The forest averages the trees' class probabilities (scikit-learn uses this soft vote); here all 200 trees say Sneaker.</li>
     <li>Tuned with 3-fold cross-validation: 200 trees, max depth 20. Click the middle panel to replay.</li>
   </ul></aside>
@@ -668,13 +671,15 @@ const B = {
     drawPx($('rfIn'), D.hero.img);
     const Q = D.rf.tree_path.slice(0, 3), wrap = $('rfInWrap'), S = 290 / 28;
     // the three real rules, and numbered markers on the exact pixels they test
-    $('rfRules').innerHTML = Q.map((q, k) => `<div class="rule" data-r="${k}"><span class="mkn">${k + 1}</span>brightness ≤ ${q.thr}? <em>${q.le ? 'yes' : 'no'} (${q.val})</em></div>`).join('');
-    Q.forEach((q, k) => { const m = el('div', 'mk', k + 1); m.dataset.r = k; Object.assign(m.style, { left: (q.col + .5) * S + 'px', top: (q.row + .5) * S + 'px' }); wrap.appendChild(m); });
+    $('rfRules').innerHTML = Q.map((q, k) => `<div class="rule" data-r="${k}"><span class="mkn">${k + 1}</span>pixel ≤ ${q.thr}? <em>${q.le ? 'yes' : 'no'}, it's ${q.val}</em></div>`).join('');
+    Q.forEach((q, k) => {
+      const b = el('div', 'pxb'); b.dataset.r = k; Object.assign(b.style, { left: q.col * S - 2 + 'px', top: q.row * S - 2 + 'px', width: S + 4 + 'px', height: S + 4 + 'px' }); wrap.appendChild(b);
+      const m = el('div', 'mk', k + 1); m.dataset.r = k; Object.assign(m.style, { left: q.col * S - 20 + 'px', top: (q.row + .5) * S + 'px' }); wrap.appendChild(m); });
     // three trees; tree 1 follows the real path (yes = left), the others illustrate other routes
     const paths = [Q.map(q => q.le ? 0 : 1), [1, 0, 1], [0, 1, 1]], names = ['Tree 1', 'Tree 2', 'Tree 200'];
     let s = '', leaves = [];
     paths.forEach((path, t) => {
-      const x0 = t * 210, W = 180, pos = (l, i) => [x0 + (i + .5) * W / 2 ** l, 50 + l * 72];
+      const x0 = t * 210, W = 180, pos = (l, i) => [x0 + (i + .5) * W / 2 ** l, 50 + l * 64];
       let idx = 0; const onNodes = [[0, 0]];
       path.forEach((b, l) => { idx = idx * 2 + b; onNodes.push([l + 1, idx]); });
       const at = (l, i) => onNodes.findIndex(n => n[0] === l && n[1] === i);
@@ -683,10 +688,12 @@ const B = {
       for (let l = 0; l <= 3; l++) for (let i = 0; i < 2 ** l; i++) { const [x, y] = pos(l, i), on = at(l, i);
         s += `<circle cx="${x}" cy="${y}" r="${l === 3 ? 9 : 13}" ${on >= 0 ? `data-t="${t}" data-s="${on}"` : ''}/>`; }
       const [lx, ly] = pos(3, idx), cx = Math.min(Math.max(lx, x0 + 50), x0 + W - 50);
-      s += `<line x1="${lx}" y1="${ly + 9}" x2="${cx}" y2="${ly + 26}" class="cv" data-t="${t}" data-s="4"/>`;
-      s += `<g class="fadein" data-t="${t}" data-s="4"><rect x="${cx - 50}" y="${ly + 26}" width="100" height="32" rx="16" fill="#1F9D63"/><text x="${cx}" y="${ly + 48}" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:17px">Sneaker</text></g>`;
+      const cy = ly + 62;
+      s += `<line x1="${lx}" y1="${ly + 17}" x2="${cx}" y2="${cy - 8}" class="cv deep" data-t="${t}" data-s="4"/>`;
+      if (t === 0) s += `<text class="fadein" data-t="0" data-s="4" x="${lx + 14}" y="${ly + 38}" style="font-size:15px;fill:#1F9D63;font-weight:600">17 more questions</text>`;
+      s += `<g class="fadein" data-t="${t}" data-s="4"><rect x="${cx - 50}" y="${cy}" width="100" height="32" rx="16" fill="#1F9D63"/><text x="${cx}" y="${cy + 22}" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:17px">Sneaker</text></g>`;
       s += `<text x="${x0 + W / 2}" y="18" text-anchor="middle">${names[t]}</text>`;
-      leaves.push([cx, ly + 58]);
+      leaves.push([cx, cy + 32]);
     });
     s += '<text x="405" y="160" text-anchor="middle" style="font-size:26px">…</text>';
     leaves.forEach(([x, y]) => s += `<line class="cv vote" x1="${x}" y1="${y}" x2="300" y2="400"/>`);
