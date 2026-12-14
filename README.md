@@ -39,7 +39,18 @@ figures/                         all plots used in the report
 results/                         metrics as JSON/CSV
 report/report.pdf                project report
 report/build_report.py           regenerates the PDF from results/
+slides/index.html                presentation (open in a browser)
+slides/make_assets.py            exports real model outputs for the slides
 ```
+
+## Presentation
+
+Open `slides/index.html` in a browser. Every visual is drawn from real model outputs.
+
+- **← / →** or **Space**: navigate
+- **N**: show or hide speaker notes
+- **E**: edit text in place. Edits are saved in your browser; **Ctrl+S** downloads an edited copy.
+- Add `?static` to the URL for a motion-free version (for printing or exporting).
 
 ## How to reproduce
 
@@ -57,6 +68,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_classic_ml.ipyn
 jupyter nbconvert --to notebook --execute --inplace notebooks/03_cnn_and_comparison.ipynb
 
 python report/build_report.py
+python slides/make_assets.py
 ```
 
 Everything runs on a CPU in about 5 minutes. Random seeds are fixed at 42.
