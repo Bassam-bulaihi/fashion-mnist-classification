@@ -14,8 +14,7 @@ from reportlab.platypus import (Image, KeepTogether, Paragraph, SimpleDocTemplat
                                 Spacer, Table, TableStyle)
 
 # ---------------------------------------------------------------- settings
-STUDENT_NAME = "Student Name"
-STUDENT_ID = "Student ID"
+STUDENTS = [("Bassam Al-bulaihi", "441109004"), ("Osama Al-meshal", "422113105")]
 COURSE = "CS432 – Artificial Intelligence"
 REPO_URL = "https://github.com/Bassam-bulaihi/fashion-mnist-classification"
 
@@ -58,7 +57,8 @@ def fig(name, width_cm, text):
 
 # ---------------------------------------------------------------- title
 P("Classifying Clothing Images with Classic Machine Learning and Deep Learning", title)
-P(f"{STUDENT_NAME} &nbsp;·&nbsp; {STUDENT_ID} &nbsp;·&nbsp; {COURSE}", sub)
+P(" &nbsp;&nbsp;|&nbsp;&nbsp; ".join(f"{n} ({i})" for n, i in STUDENTS), sub)
+P(COURSE, sub)
 P(f'Code &amp; notebooks: <link href="{REPO_URL}" color="blue">{REPO_URL}</link>', sub)
 story.append(Spacer(1, 6))
 
@@ -266,6 +266,6 @@ def footer(canvas, doc):
 out = ROOT / "report" / "report.pdf"
 doc = SimpleDocTemplate(str(out), pagesize=A4, leftMargin=2 * cm, rightMargin=2 * cm,
                         topMargin=1.8 * cm, bottomMargin=1.8 * cm,
-                        title="Fashion-MNIST Classification – CS432 Project", author=STUDENT_NAME)
+                        title="Fashion-MNIST Classification – CS432 Project", author=" & ".join(n for n, _ in STUDENTS))
 doc.build(story, onFirstPage=footer, onLaterPages=footer)
 print("Wrote", out, "-", doc.page, "pages")
