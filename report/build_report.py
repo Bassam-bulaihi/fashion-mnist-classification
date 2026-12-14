@@ -118,7 +118,7 @@ B(["<b>Random Forest</b> (Breiman, 2001): an ensemble of decision trees trained 
    "with random feature subsets. It needs no scaling, resists over-fitting, trains in parallel and "
    "is easy to explain, which makes it a strong <i>baseline</i>.",
    "<b>Support Vector Machine, RBF kernel</b> (Cortes &amp; Vapnik, 1995): finds the boundary with the "
-   "widest margin between classes while allowing some training errors (a soft margin, controlled by C), and the RBF kernel allows non-linear boundaries. It was among the best "
+   "widest margin between classes while allowing some training errors (a soft margin, controlled by C), and the RBF kernel allows non-linear boundaries. For ten classes, scikit-learn trains one SVM per pair of classes (45 in total) and predicts the class that wins the most pairwise votes. It was among the best "
    "classic methods for image data before deep learning. Because training cost grows roughly "
    "quadratically with the number of samples, we first apply PCA (50 components) to keep training "
    "feasible on a laptop CPU. The 50 components keep about 86% of the pixel variance (Figure 2).",
