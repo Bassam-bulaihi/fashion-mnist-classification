@@ -430,6 +430,7 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
   <aside class="notes"><ul>
     <li>A decision tree asks <b>yes/no questions about single pixels</b>, like "is this spot empty?". The three rules shown are the real first questions our first tree asks; each numbered square on the photo is the exact pixel that question looks at.</li>
     <li>Brightness goes from 0 (empty) to 255. Pixels 1 and 2 are empty (0), pixel 3 is bright (223), so the tree goes left, left, right. It then asks 17 more questions (20 in total) before reaching a leaf; the slide shows only the first three.</li>
+    <li>If asked about the scale: the model was trained on pixels divided by 255 (0–1). For readability the slide shows the same rules on the 0–255 scale; e.g. "pixel ≤ 6" is the model's "pixel ≤ 0.0255". Dividing by 255 does not change any decision.</li>
     <li>The answers lead to a leaf, which is the tree's guess. All 200 trees do this, each trained on a random part of the data. The forest averages the trees' class probabilities (scikit-learn uses this soft vote); here all 200 trees say Sneaker.</li>
     <li>Tuned with 3-fold cross-validation: 200 trees, max depth 20. Click the middle panel to replay.</li>
   </ul></aside>

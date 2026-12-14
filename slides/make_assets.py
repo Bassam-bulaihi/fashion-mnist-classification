@@ -109,7 +109,7 @@ while tree.children_left[node] != -1 and len(path) < 5:
     f, thr = int(tree.feature[node]), float(tree.threshold[node])
     val = float(hero[f])
     left = val <= thr
-    path.append({"row": f // 28, "col": f % 28, "thr": int(round(thr * 255)),
+    path.append({"row": f // 28, "col": f % 28, "thr": int(np.floor(thr * 255 + 1e-6)),
                  "val": int(round(val * 255)), "le": bool(left)})
     node = tree.children_left[node] if left else tree.children_right[node]
 
