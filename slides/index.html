@@ -395,7 +395,7 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
   <div class="head"><div class="sec a" data-at="0">03 · The solution</div><h2 class="a" data-at="100">Three methods, one task</h2></div>
   <div class="m-cards">
     <div class="m-card rf a" data-at="300"><div class="ill" id="illRF"></div><div class="body"><h3>Random Forest</h3><p class="lead">Many decision trees ask yes/no questions, then average their answers.</p><p class="why">Why: fast and simple. Our baseline.</p></div></div>
-    <div class="m-card svm a" data-at="500"><div class="ill" id="illSVM"></div><div class="body"><h3>Support Vector Machine</h3><p class="lead">Draws the widest possible boundary between categories.</p><p class="why">Why: one of the strongest classic methods.</p></div></div>
+    <div class="m-card svm a" data-at="500"><div class="ill" id="illSVM"></div><div class="body"><h3>Support Vector Machine</h3><p class="lead">Finds the widest boundary between categories, allowing a few mistakes.</p><p class="why">Why: one of the strongest classic methods.</p></div></div>
     <div class="m-card cnn a" data-at="700"><div class="ill" id="illCNN"></div><div class="body"><h3>Neural Network (CNN)</h3><p class="lead">Layers of filters find edges, then larger patterns, then score each class.</p><p class="why">Why: designed for images.</p></div></div>
   </div>
   <div class="cite a" data-at="900">Random Forest: Breiman (2001) · SVM: Cortes &amp; Vapnik (1995) · CNN: LeCun et al. (1998)</div>
@@ -447,7 +447,7 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
         <div class="steps">
           <div class="step"><span class="num">1</span><div><b>Compress the photo</b><span class="d">784 pixels → 50 numbers (PCA)</span></div></div>
           <div class="step"><span class="num">2</span><div><b>Place it on a map</b><span class="d">Similar photos land close together</span></div></div>
-          <div class="step"><span class="num">3</span><div><b>Use the learned boundary</b><span class="d">Learned from labelled training photos, with the widest gap. Not clustering.</span></div></div>
+          <div class="step"><span class="num">3</span><div><b>Use the learned boundary</b><span class="d">Learned from labelled training photos: the widest gap that still allows a few mistakes</span></div></div>
           <div class="step"><span class="num">4</span><div><b>Check the side</b><span class="d">Footwear side → Sneaker</span></div></div>
         </div>
         <div class="vis"><canvas id="svmMap" width="600" height="500" style="width:600px;height:500px;border-radius:12px"></canvas><div class="vcap">Simplified 2-D view. The real SVM uses 50 numbers and curved boundaries.</div></div>
@@ -457,9 +457,9 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
       <p class="big">Sneaker</p><p class="sub">It lands on the footwear side.</p></div>
   </div>
   <aside class="notes"><ul>
-    <li>Step 1: <b>PCA</b> compresses the 784 pixels into 50 numbers that keep ~86% of the information. That makes the SVM much faster.</li>
+    <li>Step 1: <b>PCA</b> compresses the 784 pixels into 50 numbers that keep ~86% of the variance (how much pixel brightness varies across photos). That makes the SVM much faster.</li>
     <li>Step 2: those numbers are coordinates, so every photo is a point. Similar photos land close together. The dots are 1,500 real training photos (orange = footwear).</li>
-    <li>Step 3: this is <b>not clustering</b>. During training the SVM saw 50,000 photos <i>with their labels</i> and learned the boundary that leaves the widest gap between classes.</li>
+    <li>Step 3: this is <b>not clustering</b>. During training the SVM saw 50,000 photos <i>with their labels</i> and learned the boundary that leaves the widest gap between classes while allowing some photos inside the gap or on the wrong side (a "soft margin"; C = 10 sets the trade-off). That is why 14,896 training photos (30%) are support vectors.</li>
     <li>Step 4: a new photo is classified by which side it falls on. The real model uses curved (RBF) boundaries in 50 dimensions for all 10 classes; this 2D map with a straight line is only a simplified picture of the idea, fitted for the slide.</li>
   </ul></aside>
 </section>

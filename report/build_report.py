@@ -117,8 +117,8 @@ P("3.1 Algorithms and why they were chosen", h2)
 B(["<b>Random Forest</b> (Breiman, 2001): an ensemble of decision trees trained on bootstrap samples "
    "with random feature subsets. It needs no scaling, resists over-fitting, trains in parallel and "
    "is easy to explain, which makes it a strong <i>baseline</i>.",
-   "<b>Support Vector Machine, RBF kernel</b> (Cortes &amp; Vapnik, 1995): finds the maximum-margin "
-   "boundary between classes, and the RBF kernel allows non-linear boundaries. It was among the best "
+   "<b>Support Vector Machine, RBF kernel</b> (Cortes &amp; Vapnik, 1995): finds the boundary with the "
+   "widest margin between classes while allowing some training errors (a soft margin, controlled by C), and the RBF kernel allows non-linear boundaries. It was among the best "
    "classic methods for image data before deep learning. Because training cost grows roughly "
    "quadratically with the number of samples, we first apply PCA (50 components) to keep training "
    "feasible on a laptop CPU. The 50 components keep about 86% of the pixel variance (Figure 2).",
@@ -205,7 +205,7 @@ fig("cnn_mistakes.png", 14, "Figure 6. Examples of test images the CNN got wrong
 P(f"<b>Accuracy versus cost.</b> The CNN gains accuracy because convolutions exploit spatial "
   f"structure, but it took about {CNN['Train time (s)'] / RF['Train time (s)']:.0f}× longer to train "
   f"than the Random Forest ({CNN['Train time (s)']:.0f} s vs. {RF['Train time (s)']:.0f} s on the "
-  f"same CPU). The SVM is competitive once PCA removes redundant pixels and trains quickly, but it is "
+  f"same CPU). The SVM is competitive once PCA compresses the pixels into 50 components, and it trains quickly, but it is "
   f"the slowest at prediction ({SVM['Inference on 10k (s)']:.1f} s per 10,000 images), because every "
   f"prediction is compared against thousands of stored support vectors. The Random Forest is the "
   f"fastest at prediction ({RF['Inference on 10k (s)']:.2f} s). Its training time is close to the "
