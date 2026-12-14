@@ -13,11 +13,11 @@
    =========================================== */
 :root {
   --stage-bg: #1b1f27;
-  --slide-bg: #FBFAF7;
+  --slide-bg: #F6F5F1;
   --text: #18202E;
   --muted: #6A7180;
   --line: #E4E2DC;
-  --soft: #F1EFEA;
+  --soft: #ECEAE4;
   --rf: #1F9D63;   /* Random Forest — green  */
   --svm: #E8742A;  /* SVM — orange           */
   --cnn: #2F6BDB;  /* CNN — blue             */
@@ -26,6 +26,7 @@
   --mono: "IBM Plex Mono", monospace;
   --pad: 96px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --shadow: 0 1px 2px rgba(24,32,46,.06), 0 10px 30px rgba(24,32,46,.08);
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -52,7 +53,7 @@ img, video, canvas, svg { max-width: 100%; max-height: 100%; }
 }
 
 /* ===========================================
-   BASE TYPE + SHARED SLIDE CHROME
+   BASE TYPE + SHARED COMPONENTS
    =========================================== */
 .slide { color: var(--text); font-family: var(--font); transition: opacity .3s ease, visibility .3s; }
 .notes { display: none; }
@@ -67,9 +68,15 @@ h2 { font: 600 60px/1.1 var(--font); letter-spacing: -.01em; margin-top: 14px; }
 .rf { --c: var(--rf); } .svm { --c: var(--svm); } .cnn { --c: var(--cnn); }
 .c { color: var(--c); }
 .bg-c { background: var(--c); }
+.kicker { font: 600 16px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
 
-/* Sequenced animation: elements with data-at="ms" get .on at that time
-   (one explicit timeline per slide, so nothing appears out of order) */
+/* Raised card: every key point sits in one of these */
+.card { background: #fff; border-radius: 16px; box-shadow: var(--shadow); padding: 28px 32px; }
+.card.top { border-top: 6px solid var(--c, var(--text)); }
+.card .n { display: block; font: 600 60px/1 var(--font); letter-spacing: -.02em; color: var(--c, var(--text)); }
+.card .t { display: block; font: 400 23px/1.4 var(--font); color: var(--muted); margin-top: 10px; }
+
+/* Sequenced animation: elements with data-at="ms" get .on at that time */
 .a { opacity: 0; transform: translateY(18px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
 .a.on { opacity: 1; transform: none; }
 .a.fade { transform: none; }
@@ -80,15 +87,25 @@ html.static *, html.static *::before, html.static *::after { transition: none !i
 canvas.px { image-rendering: pixelated; display: block; }
 canvas.photo { background: var(--photo); border-radius: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; font: 500 24px var(--font); color: #fff; background: var(--c, var(--text)); }
+.bar { height: 30px; background: var(--soft); border-radius: 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--c); border-radius: 6px; transition: width 1s var(--ease); }
+.prow { display: grid; grid-template-columns: 1fr 120px; gap: 6px 12px; align-items: center; margin-bottom: 16px; font: 500 22px var(--font); }
+.prow .bar { grid-column: 1 / -1; }
+.prow .v { text-align: right; font: 500 20px var(--mono); }
+
+/* Name placeholders (title + closing slide) */
+.names { display: flex; gap: 20px; margin-top: 16px; }
+.nm { background: #fff; border-radius: 14px; box-shadow: var(--shadow); padding: 20px 28px; min-width: 300px; }
+.nm b { display: block; font: 600 30px var(--font); }
+.nm span { display: block; font: 400 20px var(--mono); color: var(--muted); margin-top: 6px; }
 
 /* ===========================================
    01 TITLE
    =========================================== */
-.t-left { position: absolute; left: var(--pad); top: 150px; width: 960px; }
-.t-left h1 { font: 600 92px/1.04 var(--font); letter-spacing: -.02em; margin: 24px 0 34px; }
-.t-left .chips { display: flex; gap: 14px; margin-top: 44px; }
-.t-names { position: absolute; left: var(--pad); bottom: 120px; display: flex; gap: 80px; }
-.t-names div { border-top: 2px solid var(--text); padding-top: 14px; min-width: 300px; font: 500 30px var(--font); }
+.t-left { position: absolute; left: var(--pad); top: 140px; width: 1000px; }
+.t-left h1 { font: 600 92px/1.04 var(--font); letter-spacing: -.02em; margin: 24px 0 30px; }
+.t-left .chips { display: flex; gap: 14px; margin-top: 36px; }
+.t-who { margin-top: 80px; }
 .t-grid { position: absolute; right: var(--pad); top: 170px; display: grid; grid-template-columns: repeat(4, 150px); gap: 14px; }
 .t-grid canvas { width: 150px; height: 150px; }
 .t-grid canvas.hot { box-shadow: 0 0 0 4px var(--slide-bg), 0 0 0 8px var(--cnn); }
@@ -102,87 +119,111 @@ canvas.photo { background: var(--photo); border-radius: 6px; }
 .p-right { position: absolute; left: 680px; right: var(--pad); top: 280px; }
 .p-row { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 26px 0; border-bottom: 1px solid var(--line); }
 .p-row .n { font: 500 24px var(--mono); color: var(--muted); padding-top: 6px; }
-.p-goal { margin-top: 40px; padding: 34px 40px; border-radius: 14px; background: var(--text); color: #fff; }
+.p-goal { margin-top: 40px; padding: 34px 40px; border-radius: 16px; background: var(--text); color: #fff; box-shadow: var(--shadow); }
 .p-goal .sec { color: #AEB4C0; margin-bottom: 14px; }
 .p-goal p { font: 500 34px/1.4 var(--font); }
 
 /* 03 DATA */
-.d-stats { position: absolute; left: var(--pad); top: 270px; width: 820px; }
-.d-stat { display: flex; align-items: baseline; gap: 28px; padding: 22px 0; border-bottom: 1px solid var(--line); }
-.d-stat b { font: 600 84px/1 var(--font); letter-spacing: -.02em; min-width: 300px; }
-.d-meta { margin-top: 34px; display: grid; grid-template-columns: 150px 1fr; row-gap: 16px; font: 400 24px/1.4 var(--font); }
-.d-meta span:nth-child(odd) { color: var(--muted); font: 500 18px var(--font); letter-spacing: .12em; text-transform: uppercase; padding-top: 5px; }
-.d-grid { position: absolute; right: var(--pad); top: 240px; display: grid; grid-template-columns: 160px repeat(6, 66px); gap: 8px; align-items: center; }
-.d-grid canvas { width: 66px; height: 66px; border-radius: 4px; }
-.d-grid .lab { text-align: right; padding-right: 12px; font: 500 19px var(--font); color: var(--muted); }
+.d-left { position: absolute; left: var(--pad); top: 250px; width: 1040px; }
+.d-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.d-split { margin-top: 24px; }
+.sbar { display: flex; height: 60px; border-radius: 10px; overflow: hidden; margin: 18px 0 22px; }
+.sbar div { display: flex; align-items: center; justify-content: center; color: #fff; font: 600 22px var(--font); transform-origin: left; }
+.sleg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.sleg b { display: flex; align-items: center; gap: 10px; font: 600 24px var(--font); }
+.sleg .q { font: 500 22px var(--mono); margin-top: 6px; }
+.sleg .w { font: 400 20px var(--font); color: var(--muted); margin-top: 4px; }
+.d-src { margin-top: 24px; display: grid; grid-template-columns: 140px 1fr; row-gap: 12px; font: 400 23px/1.4 var(--font); }
+.d-src span:nth-child(odd) { color: var(--muted); font: 600 16px var(--font); letter-spacing: .12em; text-transform: uppercase; padding-top: 6px; }
+.d-grid { position: absolute; right: var(--pad); top: 250px; display: grid; grid-template-columns: 150px repeat(6, 64px); gap: 8px; align-items: center; }
+.d-grid canvas { width: 64px; height: 64px; border-radius: 4px; }
+.d-grid .lab { text-align: right; padding-right: 10px; font: 500 19px var(--font); color: var(--muted); }
 
-/* 04 WHAT IT SEES */
-.s-img { position: absolute; left: var(--pad); top: 250px; width: 640px; height: 640px; }
-.s-img canvas { width: 640px; height: 640px; }
-.s-win { position: absolute; border: 4px solid var(--cnn); border-radius: 4px; transition: left .7s var(--ease), top .7s var(--ease); }
-.s-grid { position: absolute; left: 860px; top: 250px; display: grid; grid-template-columns: repeat(8, 80px); grid-auto-rows: 64px; gap: 4px; }
-.s-grid div { display: flex; align-items: center; justify-content: center; font: 500 22px var(--mono); border-radius: 4px; transition: background .5s, color .5s; }
-.s-cap { position: absolute; left: 860px; top: 830px; width: 960px; }
+/* 04 WHAT IT SEES (blue scale, so 0 and 13 look different) */
+.s-img { position: absolute; left: var(--pad); top: 250px; width: 600px; height: 600px; }
+.s-img canvas { width: 600px; height: 600px; border-radius: 8px; box-shadow: var(--shadow); }
+.s-win { position: absolute; border: 4px solid var(--svm); border-radius: 4px; transition: left .7s var(--ease), top .7s var(--ease); }
+.s-grid { position: absolute; left: 740px; top: 250px; display: grid; grid-template-columns: repeat(8, 76px); grid-auto-rows: 72px; gap: 4px; }
+.s-grid div { display: flex; align-items: center; justify-content: center; font: 500 21px var(--mono); border-radius: 4px; transition: background .5s, color .5s; }
+.s-card { position: absolute; left: 1420px; right: var(--pad); top: 250px; }
+.s-card .n { font-size: 88px; }
+.s-card hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
+.ramp { height: 22px; border-radius: 11px; margin-top: 14px; }
+.ramp-l { display: flex; justify-content: space-between; font: 500 18px var(--mono); color: var(--muted); margin-top: 8px; }
 
 /* 05 THREE METHODS */
 .m-cards { position: absolute; left: var(--pad); right: var(--pad); top: 270px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
-.m-card { background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+.m-card { background: #fff; border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
 .m-card .ill { height: 300px; background: color-mix(in srgb, var(--c) 9%, #fff); border-bottom: 4px solid var(--c); display: flex; align-items: center; justify-content: center; }
 .m-card .body { padding: 30px 34px 36px; }
 .m-card h3 { font: 600 38px/1.15 var(--font); color: var(--c); margin-bottom: 14px; }
 .m-card .lead { font-size: 26px; }
 .m-card .why { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); font: 400 22px/1.45 var(--font); color: var(--muted); }
 
-/* 06–08 METHOD FLOW (same layout for all three) */
-.flow { position: absolute; left: var(--pad); right: var(--pad); top: 250px; height: 640px; display: grid; grid-template-columns: 300px 60px 1fr 60px 330px; }
-.pl { font: 600 17px var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-bottom: 20px; display: flex; gap: 10px; align-items: center; }
-.f-in canvas { width: 300px; height: 300px; }
-.f-arrow { display: flex; align-items: center; justify-content: center; font: 400 56px var(--font); color: var(--c); padding-bottom: 120px; }
-.f-model { position: relative; background: color-mix(in srgb, var(--c) 6%, #fff); border-radius: 18px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent); padding: 24px 30px; }
-.f-model .stage-box { position: relative; width: 100%; height: 460px; }
-.f-cap { position: absolute; left: 30px; right: 30px; bottom: 24px; font: 400 25px/1.4 var(--font); }
-.f-out .big { font: 600 64px/1 var(--font); color: var(--c); margin-top: 18px; }
+/* ===========================================
+   06–08 METHOD SLIDES — identical layout:
+   input photo → [steps | picture] → output, all centred on one line
+   =========================================== */
+.flow { position: absolute; left: var(--pad); right: var(--pad); top: 236px; height: 620px; display: grid; grid-template-columns: 290px 64px 1fr 64px 290px; align-items: center; }
+.f-in, .f-out { position: relative; }
+.f-in canvas { width: 290px; height: 290px; }
+.pl { font: 600 17px var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.f-in > .pl, .f-out > .pl { position: absolute; left: 0; top: -40px; }
+.f-arrow { display: flex; align-items: center; justify-content: center; font: 400 56px/1 var(--font); color: var(--c); }
+.f-model { align-self: stretch; background: color-mix(in srgb, var(--c) 6%, #fff); border-radius: 18px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent); padding: 22px 26px; }
+.m-body { display: grid; grid-template-columns: 330px 600px; gap: 24px; height: 530px; margin-top: 18px; }
+.vis { position: relative; width: 600px; height: 500px; }
+.f-out .big { font: 600 64px/1 var(--font); color: var(--c); margin-top: 10px; }
 .f-out .sub { font: 400 22px/1.45 var(--font); color: var(--muted); margin-top: 12px; }
-.bar { height: 30px; background: var(--soft); border-radius: 6px; overflow: hidden; }
-.bar i { display: block; height: 100%; width: 0; background: var(--c); border-radius: 6px; transition: width 1s var(--ease); }
-.prow { display: grid; grid-template-columns: 1fr 120px; gap: 6px 12px; align-items: center; margin-bottom: 16px; font: 500 22px var(--font); }
-.prow .bar { grid-column: 1 / -1; }
-.prow .v { text-align: right; font: 500 20px var(--mono); }
 
-/* RF trees */
+/* Step cards: the current step pops up, finished steps stay, later steps are faint */
+.steps { display: flex; flex-direction: column; gap: 10px; }
+.step { display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding: 14px 16px; border-radius: 12px; opacity: .35; transition: opacity .4s, background .4s, box-shadow .4s, transform .4s; }
+.step .num { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--c); color: var(--c); font: 600 16px var(--font); display: flex; align-items: center; justify-content: center; transition: all .4s; }
+.step b { display: block; font: 600 21px/1.25 var(--font); }
+.step .d { display: block; font: 400 17px/1.4 var(--font); color: var(--muted); margin-top: 4px; }
+.step.on { opacity: 1; }
+.step.on .num { background: var(--c); color: #fff; }
+.step.cur { background: #fff; box-shadow: var(--shadow); transform: translateX(4px); }
+
+/* RF: real rules + numbered markers on the photo */
+.rule { display: flex; align-items: center; gap: 8px; font: 400 15px var(--mono); white-space: nowrap; color: var(--text); margin-top: 7px; opacity: .25; transition: opacity .4s; }
+.rule.on { opacity: 1; }
+.rule em { font-style: normal; font-weight: 600; color: var(--rf); }
+.mkn { width: 22px; height: 22px; border-radius: 50%; background: var(--rf); color: #fff; font: 600 13px var(--font); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.mk { position: absolute; width: 30px; height: 30px; border-radius: 50%; background: var(--rf); color: #fff; font: 600 16px var(--font); display: flex; align-items: center; justify-content: center; transform: translate(-50%, -50%) scale(.4); opacity: 0; box-shadow: 0 0 0 3px #fff; transition: all .4s var(--ease); }
+.mk.on { opacity: 1; transform: translate(-50%, -50%); }
 .tree line { stroke: #C9CDD4; stroke-width: 3; transition: stroke .3s, stroke-width .3s; }
 .tree line.on { stroke: var(--rf); stroke-width: 6; }
 .tree circle { fill: #fff; stroke: #B8BDC6; stroke-width: 3; transition: fill .3s, stroke .3s; }
 .tree circle.on { fill: var(--rf); stroke: var(--rf); }
-.tree .vote { opacity: 0; transition: opacity .4s; } .tree .vote.on { opacity: 1; }
-.tree text { font: 500 20px var(--font); fill: var(--muted); }
+.tree line.cv { stroke: var(--rf); stroke-width: 3; stroke-dasharray: 7 6; opacity: 0; transition: opacity .5s; }
+.tree line.cv.on { opacity: 1; }
+.tree .fadein { opacity: 0; transition: opacity .4s; } .tree .fadein.on { opacity: 1; }
+.tree text { font: 500 18px var(--font); fill: var(--muted); }
 
-/* CNN wires */
-.wires line { stroke: #D5DAE3; stroke-width: 1.6; transition: stroke .5s, stroke-opacity .5s; }
-.wires line.on { stroke: var(--cnn); stroke-opacity: .55; stroke-dasharray: 10 8; animation: flow 1s linear infinite; }
-@keyframes flow { to { stroke-dashoffset: -36; } }
-.cnn-map { position: absolute; border-radius: 4px; box-shadow: 0 0 0 1px rgba(47,107,219,.25); }
-.neuron { position: absolute; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--cnn); background: #fff; transition: background .5s; }
-.clab { position: absolute; font: 500 19px var(--font); color: var(--muted); text-align: center; }
+/* CNN network */
+.net line { stroke: #D5DAE3; stroke-width: 1.4; transition: stroke .5s, stroke-opacity .5s; }
+.net line.on { stroke: var(--cnn); stroke-opacity: .45; stroke-dasharray: 8 7; animation: flow 1s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -30; } }
+.net circle { fill: #fff; stroke: var(--cnn); stroke-width: 3; transition: fill-opacity .5s; }
+.net text { font: 500 17px var(--font); fill: var(--muted); }
+.cmap { position: absolute; border-radius: 4px; box-shadow: 0 0 0 1px rgba(47,107,219,.3); }
 
-/* SVM */
-.svm-comp { position: absolute; left: 0; top: 0; width: 200px; }
-.svm-comp .row { display: grid; grid-template-columns: 1fr 64px; align-items: center; gap: 8px; margin-bottom: 10px; }
-.svm-comp .row .bar { height: 20px; }
-.svm-comp .row .v { font: 500 17px var(--mono); text-align: right; }
-
-/* 09 RESULTS */
-.r-rows { position: absolute; left: var(--pad); right: var(--pad); top: 290px; }
-.r-row { display: grid; grid-template-columns: 420px 1fr 240px; align-items: center; gap: 40px; padding: 30px 0; border-bottom: 1px solid var(--line); }
+/* 09 RESULTS (bars on a true 0–100 % scale) */
+.r-rows { position: absolute; left: var(--pad); right: var(--pad); top: 270px; }
+.r-row, .r-hdr, .r-axis { display: grid; grid-template-columns: 440px 1fr 170px; align-items: center; gap: 40px; }
+.r-row { padding: 22px 0; border-bottom: 1px solid var(--line); }
 .r-row .name { display: flex; align-items: center; gap: 16px; font: 600 34px var(--font); }
-.r-row .bar { height: 64px; border-radius: 10px; position: relative; }
-.r-row .bar i { border-radius: 10px; }
-.r-row .acc { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font: 600 34px var(--font); color: var(--text); }
+.r-row .bar { height: 64px; border-radius: 10px; }
+.r-row .bar i { position: relative; border-radius: 10px; overflow: hidden; }
+.r-row .bar i b { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font: 600 32px var(--font); color: #fff; white-space: nowrap; }
 .r-row .time { font: 500 30px var(--mono); text-align: right; }
-.r-hdr { display: grid; grid-template-columns: 420px 1fr 240px; gap: 40px; font: 600 17px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.r-hdr { font: 600 17px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
 .r-hdr span:last-child { text-align: right; }
-.r-foot { position: absolute; left: var(--pad); right: var(--pad); bottom: 130px; display: flex; gap: 60px; }
-.r-foot p { font: 400 28px/1.45 var(--font); }
+.r-axis { margin-top: 10px; }
+.r-axis div { display: flex; justify-content: space-between; font: 500 17px var(--mono); color: var(--muted); }
+.r-cards { position: absolute; left: var(--pad); right: var(--pad); top: 760px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
 
 /* 10 DEMO */
 .x-img { position: absolute; left: var(--pad); top: 250px; width: 520px; height: 520px; }
@@ -202,10 +243,10 @@ canvas.photo { background: var(--photo); border-radius: 6px; }
 .h-row { position: absolute; left: var(--pad); top: 250px; display: flex; gap: 22px; }
 .h-row canvas { width: 200px; height: 200px; }
 .h-row .lab { margin-top: 12px; font: 500 21px var(--font); }
-.h-stat { position: absolute; left: var(--pad); top: 600px; width: 900px; }
-.h-stat b { font: 600 140px/1 var(--font); color: var(--cnn); letter-spacing: -.03em; }
-.h-f1 { position: absolute; left: 1220px; right: var(--pad); top: 600px; }
-.h-f1 .prow { font-size: 24px; }
+.h-stat { position: absolute; left: var(--pad); top: 590px; width: 780px; }
+.h-stat .n { font-size: 120px; }
+.h-f1 { position: absolute; left: 920px; right: var(--pad); top: 590px; }
+.h-f1 .kicker { margin-bottom: 20px; }
 
 /* 12 ETHICS & SOCIETY */
 .e-cols { position: absolute; left: var(--pad); right: var(--pad); top: 270px; display: grid; grid-template-columns: 1fr 1fr; gap: 90px; }
@@ -215,15 +256,11 @@ canvas.photo { background: var(--photo); border-radius: 6px; }
 .e-it b { display: block; font: 600 30px var(--font); margin-bottom: 6px; }
 .e-it span { font: 400 24px/1.45 var(--font); color: var(--muted); }
 
-/* 13 CONCLUSION */
-.z-main { position: absolute; left: var(--pad); top: 200px; width: 1400px; }
-.z-main h1 { font: 600 96px/1.05 var(--font); letter-spacing: -.02em; }
-.z-res { position: absolute; left: var(--pad); top: 560px; display: flex; gap: 28px; }
-.z-res > div { padding: 24px 32px; border-radius: 14px; background: color-mix(in srgb, var(--c) 10%, #fff); min-width: 300px; }
-.z-res .k { font: 600 20px var(--font); color: var(--c); letter-spacing: .1em; text-transform: uppercase; }
-.z-res .v { font: 600 64px var(--font); margin-top: 8px; }
-.z-q { position: absolute; left: var(--pad); right: var(--pad); bottom: 120px; display: flex; justify-content: space-between; align-items: flex-end; border-top: 2px solid var(--text); padding-top: 30px; }
-.z-q b { font: 600 72px var(--font); }
+/* 13 CLOSING */
+.z-main { position: absolute; left: var(--pad); top: 250px; width: 1500px; }
+.z-main h1 { font: 600 110px/1.05 var(--font); letter-spacing: -.02em; }
+.z-main .names { margin-top: 70px; }
+.z-q { position: absolute; left: var(--pad); right: var(--pad); top: 780px; border-top: 2px solid var(--text); padding-top: 30px; font: 600 64px var(--font); }
 
 /* ===========================================
    PRESENTER CHROME: controls + notes + edit
@@ -261,8 +298,11 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
       <span class="chip svm a" data-at="750">SVM</span>
       <span class="chip cnn a" data-at="850">Neural Network (CNN)</span>
     </div>
+    <div class="t-who a" data-at="1000">
+      <div class="kicker">Presented by</div>
+      <div class="names"><div class="nm"><b>Student name</b><span>Student ID</span></div><div class="nm"><b>Student name</b><span>Student ID</span></div></div>
+    </div>
   </div>
-  <div class="t-names"><div class="a" data-at="1000">Student name</div><div class="a" data-at="1100">Student name</div></div>
   <div class="t-grid" id="tGrid"></div>
   <aside class="notes"><ul>
     <li>Introduce both presenters.</li>
@@ -291,34 +331,55 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
 <!-- ============ 03 DATA ============ -->
 <section class="slide" data-build="data">
   <div class="head"><div class="sec a" data-at="0">02 · The data</div><h2 class="a" data-at="100">Fashion-MNIST: 70,000 product photos</h2></div>
-  <div class="d-stats">
-    <div class="d-stat a" data-at="300"><b>70,000</b><span class="lead">grayscale photos</span></div>
-    <div class="d-stat a" data-at="450"><b>10</b><span class="lead">classes, perfectly balanced</span></div>
-    <div class="d-stat a" data-at="600"><b>28 × 28</b><span class="lead">pixels per photo</span></div>
-    <div class="d-meta a" data-at="800">
+  <div class="d-left">
+    <div class="d-stats">
+      <div class="card a" data-at="250"><span class="n">70,000</span><span class="t">grayscale photos</span></div>
+      <div class="card a" data-at="350"><span class="n">10</span><span class="t">classes, 7,000 each</span></div>
+      <div class="card a" data-at="450"><span class="n">28 × 28</span><span class="t">pixels per photo</span></div>
+    </div>
+    <div class="card d-split a" data-at="650">
+      <div class="kicker">How we split the photos</div>
+      <div class="sbar" id="sBar">
+        <div style="width:71.4%;background:#18202E">71.4%</div><div style="width:14.3%;background:#6A7180">14.3%</div><div style="width:14.3%;background:#A3A9B4">14.3%</div>
+      </div>
+      <div class="sleg">
+        <div><b><span class="dot" style="background:#18202E"></span>Train</b><div class="q">50,000 photos</div><div class="w">the models learn from these</div></div>
+        <div><b><span class="dot" style="background:#6A7180"></span>Validation</b><div class="q">10,000 photos</div><div class="w">to tune the settings</div></div>
+        <div><b><span class="dot" style="background:#A3A9B4"></span>Test</b><div class="q">10,000 photos</div><div class="w">the final exam, used once</div></div>
+      </div>
+    </div>
+    <div class="card d-src a" data-at="850">
       <span>Source</span><span>Kaggle · Zalando Research · MIT licence</span>
       <span>Privacy</span><span>Products only: no people, no personal data</span>
-      <span>Split</span><span>50,000 train · 10,000 validation · 10,000 test</span>
     </div>
   </div>
   <div class="d-grid" id="dGrid"></div>
   <aside class="notes"><ul>
     <li>Fashion-MNIST by Zalando Research, downloaded from <b>Kaggle</b>. Each row of the CSV is one label + 784 pixel values.</li>
     <li>10 classes with exactly 7,000 images each, so plain accuracy is a fair measure.</li>
+    <li><b>Split:</b> the models learn from 50,000 photos (71.4%), 10,000 validation photos (14.3%) are used to tune settings, and the 10,000 test photos (14.3%) are used once, at the very end. The split is stratified, so every class keeps the same share.</li>
     <li>Ethics of the data: product photos only, open MIT licence, no consent or privacy issues.</li>
-    <li><b>Split:</b> models learn from 50,000; 10,000 validation images are used to tune settings; the 10,000 test images are used once, at the very end.</li>
   </ul></aside>
 </section>
 
 <!-- ============ 04 WHAT THE COMPUTER SEES ============ -->
 <section class="slide" data-build="see">
   <div class="head"><div class="sec a" data-at="0">02 · The data</div><h2 class="a" data-at="100">What the computer actually sees</h2></div>
-  <div class="s-img a" data-at="250"><canvas class="px photo" id="sImg"></canvas><div class="s-win" id="sWin"></div></div>
+  <div class="s-img a" data-at="250"><canvas class="px" id="sImg"></canvas><div class="s-win" id="sWin"></div></div>
   <div class="s-grid a" id="sGrid" data-at="500"></div>
-  <div class="s-cap a" data-at="800"><p class="lead"><b>Every photo is 784 numbers</b>, from 0 (black) to 255 (white).</p><p class="lead muted" style="margin-top:10px">Before training, we scale them to between 0 and 1.</p></div>
+  <div class="card s-card a" data-at="800">
+    <span class="n">784</span><span class="t">numbers per photo (28 × 28)</span>
+    <hr>
+    <div class="kicker">Each number = brightness</div>
+    <div class="ramp" id="ramp"></div>
+    <div class="ramp-l"><span>0</span><span>128</span><span>255</span></div>
+    <hr>
+    <div class="kicker">Pre-processing</div>
+    <span class="t" style="margin-top:8px">Scaled to 0–1 before training</span>
+  </div>
   <aside class="notes"><ul>
     <li>A computer does not see a shoe. It sees a grid of brightness numbers.</li>
-    <li>The blue box moves over the sneaker; the grid on the right shows the real numbers inside it.</li>
+    <li>The orange box moves over the sneaker; the grid shows the real numbers inside it. Light = 0 (empty), dark blue = 255.</li>
     <li>Pre-processing: checked for missing values, scaled every pixel to 0–1.</li>
   </ul></aside>
 </section>
@@ -342,20 +403,27 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
 <section class="slide rf" data-build="rf">
   <div class="head"><div class="sec a" data-at="0"><span class="dot bg-c"></span><span class="c">Method 1 · Random Forest</span></div><h2 class="a" data-at="100">200 trees ask questions, then vote</h2></div>
   <div class="flow">
-    <div class="f-in a" data-at="300"><div class="pl">Input</div><canvas class="px photo" id="rfIn"></canvas></div>
+    <div class="f-in a" data-at="300" id="rfInWrap"><div class="pl">Input</div><canvas class="px photo" id="rfIn"></canvas></div>
     <div class="f-arrow a fade" data-at="600">→</div>
     <div class="f-model a" data-at="600"><div class="pl">How it decides</div>
-      <div class="stage-box"><svg class="tree" id="rfTrees" viewBox="0 0 928 400" width="100%" height="400"></svg></div>
-      <p class="f-cap" id="rfCap">&nbsp;</p></div>
-    <div class="f-arrow a fade" data-at="4900">→</div>
-    <div class="f-out a" data-at="4900"><div class="pl">Output</div>
-      <div class="prow"><span>Votes for Sneaker</span><span class="v" id="rfVotes">0</span><div class="bar"><i id="rfBar"></i></div></div>
-      <p class="big a" data-at="6000">Sneaker</p><p class="sub a" data-at="6000">The class with the most votes wins.</p></div>
+      <div class="m-body">
+        <div class="steps">
+          <div class="step"><span class="num">1</span><div><b>Ask yes/no questions</b><span class="d">Real rules from tree 1:</span><div id="rfRules"></div></div></div>
+          <div class="step"><span class="num">2</span><div><b>Reach a leaf</b><span class="d">The answers lead to one guess</span></div></div>
+          <div class="step"><span class="num">3</span><div><b>Repeat in 200 trees</b><span class="d">Each learned from different data</span></div></div>
+          <div class="step"><span class="num">4</span><div><b>Count the votes</b><span class="d">The most votes wins</span></div></div>
+        </div>
+        <div class="vis"><svg class="tree" id="rfTrees" viewBox="0 0 600 500" width="600" height="500"></svg></div>
+      </div></div>
+    <div class="f-arrow a fade" data-at="4700">→</div>
+    <div class="f-out a" data-at="4700"><div class="pl">Output</div>
+      <div class="prow"><span>Votes</span><span class="v" id="rfVotes">0</span><div class="bar"><i id="rfBar"></i></div></div>
+      <p class="big">Sneaker</p><p class="sub">All 200 trees agree.</p></div>
   </div>
   <aside class="notes"><ul>
-    <li>A decision tree classifies by asking <b>yes/no questions about pixels</b>. The questions shown are the real first questions one of our trees asks about this sneaker.</li>
-    <li>Each tree learned its own questions from a random part of the training data, so the trees make different mistakes.</li>
-    <li>All 200 trees vote. For this sneaker, all 200 say "Sneaker".</li>
+    <li>A decision tree asks <b>yes/no questions about single pixels</b>, like "is this spot empty?". The three rules shown are the real first questions our first tree asks, and the numbered dots show which pixels it looks at.</li>
+    <li>Brightness goes from 0 (empty) to 255. Pixels 1 and 2 are empty (0), pixel 3 is bright (223), so the tree goes left, left, right.</li>
+    <li>The answers lead to a leaf, which is the tree's guess. All 200 trees do this, each trained on a random part of the data, then they vote.</li>
     <li>Tuned with 3-fold cross-validation: 200 trees, max depth 20. Click the middle panel to replay.</li>
   </ul></aside>
 </section>
@@ -367,20 +435,24 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
     <div class="f-in a" data-at="300"><div class="pl">Input</div><canvas class="px photo" id="svmIn"></canvas></div>
     <div class="f-arrow a fade" data-at="600">→</div>
     <div class="f-model a" data-at="600"><div class="pl">How it decides</div>
-      <div class="stage-box">
-        <div class="svm-comp a" data-at="900"><p class="muted" style="font:500 19px var(--font);margin-bottom:14px">784 pixels → 50 numbers</p><div id="svmComp"></div></div>
-        <canvas id="svmMap" width="620" height="440" style="position:absolute;right:0;top:0;width:620px;height:440px;border-radius:10px"></canvas>
-      </div>
-      <p class="f-cap" id="svmCap">&nbsp;</p></div>
-    <div class="f-arrow a fade" data-at="4600">→</div>
-    <div class="f-out a" data-at="4600"><div class="pl">Output</div>
-      <p class="big">Sneaker</p><p class="sub">It lands on the footwear side of the boundary, far from the gap.</p></div>
+      <div class="m-body">
+        <div class="steps">
+          <div class="step"><span class="num">1</span><div><b>Compress the photo</b><span class="d">784 pixels → 50 numbers (PCA)</span></div></div>
+          <div class="step"><span class="num">2</span><div><b>Place it on a map</b><span class="d">Similar photos land close together</span></div></div>
+          <div class="step"><span class="num">3</span><div><b>Use the learned boundary</b><span class="d">Learned from 50,000 labelled photos, with the widest gap. Not clustering.</span></div></div>
+          <div class="step"><span class="num">4</span><div><b>Check the side</b><span class="d">Footwear side → Sneaker</span></div></div>
+        </div>
+        <div class="vis"><canvas id="svmMap" width="600" height="500" style="width:600px;height:500px;border-radius:12px"></canvas></div>
+      </div></div>
+    <div class="f-arrow a fade" data-at="4900">→</div>
+    <div class="f-out a" data-at="4900"><div class="pl">Output</div>
+      <p class="big">Sneaker</p><p class="sub">It lands on the footwear side, far from the boundary.</p></div>
   </div>
   <aside class="notes"><ul>
-    <li>Step 1: compress the 784 pixels into 50 numbers with <b>PCA</b>, which keeps ~86% of the information and makes the SVM fast.</li>
-    <li>Step 2: every image becomes a point. Orange = footwear, grey = everything else (real test images, shown in 2D).</li>
-    <li>The SVM draws the boundary with the <b>widest gap</b> between the groups. Our sneaker lands clearly on the footwear side.</li>
-    <li>The real model uses curved (RBF) boundaries in 50 dimensions and separates all 10 classes. This 2D picture is a simplified view.</li>
+    <li>Step 1: <b>PCA</b> compresses the 784 pixels into 50 numbers that keep ~86% of the information. That makes the SVM much faster.</li>
+    <li>Step 2: those numbers are coordinates, so every photo is a point. Similar photos land close together. The dots are 1,500 real test photos (orange = footwear).</li>
+    <li>Step 3: this is <b>not clustering</b>. During training the SVM saw 50,000 photos <i>with their labels</i> and learned the boundary that leaves the widest gap between classes.</li>
+    <li>Step 4: a new photo is classified by which side it falls on. The real model uses curved (RBF) boundaries in 50 dimensions for all 10 classes; this 2D map is a simplified view.</li>
   </ul></aside>
 </section>
 
@@ -391,16 +463,23 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
     <div class="f-in a" data-at="300"><div class="pl">Input</div><canvas class="px photo" id="cnnIn"></canvas></div>
     <div class="f-arrow a fade" data-at="600">→</div>
     <div class="f-model a" data-at="600"><div class="pl">How it decides</div>
-      <div class="stage-box" id="cnnBox"><svg class="wires" id="cnnWires" viewBox="0 0 868 460" width="868" height="460" style="position:absolute;left:0;top:0"></svg></div>
-      <p class="f-cap" id="cnnCap">&nbsp;</p></div>
-    <div class="f-arrow a fade" data-at="4300">→</div>
-    <div class="f-out a" data-at="4300"><div class="pl">Output</div><div id="cnnProbs"></div>
-      <p class="big a" data-at="5300">Sneaker</p></div>
+      <div class="m-body">
+        <div class="steps">
+          <div class="step"><span class="num">1</span><div><b>Layer 1: edges</b><span class="d">Small filters slide over the photo</span></div></div>
+          <div class="step"><span class="num">2</span><div><b>Layer 2: parts</b><span class="d">Edges combine into sole, toe, top</span></div></div>
+          <div class="step"><span class="num">3</span><div><b>Neurons: the shape</b><span class="d">Learned weights (the lines) mix the parts</span></div></div>
+          <div class="step"><span class="num">4</span><div><b>Score each class</b><span class="d">The highest probability wins</span></div></div>
+        </div>
+        <div class="vis" id="cnnVis"><svg class="net" id="cnnNet" viewBox="0 0 600 500" width="600" height="500" style="position:absolute;left:0;top:0"></svg></div>
+      </div></div>
+    <div class="f-arrow a fade" data-at="4800">→</div>
+    <div class="f-out a" data-at="4800"><div class="pl">Output</div><div id="cnnProbs"></div>
+      <p class="big">Sneaker</p></div>
   </div>
   <aside class="notes"><ul>
     <li>These are the <b>real activations</b> of our trained network for this sneaker.</li>
     <li>Layer 1: small filters find edges and outlines. Layer 2: combines them into parts such as the sole and the toe.</li>
-    <li>The signal flows through the learned <b>weights</b> (the lines) into neurons that summarise the shape. The last layer gives one probability per class.</li>
+    <li>The signal flows through the learned <b>weights</b> (the lines) into neurons that summarise the shape, then into 10 output nodes, one per class.</li>
     <li>467,818 weights, all learned from the training images. Training stopped early once validation accuracy stopped improving, to avoid over-fitting.</li>
   </ul></aside>
 </section>
@@ -408,12 +487,18 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
 <!-- ============ 09 RESULTS ============ -->
 <section class="slide" data-build="results">
   <div class="head"><div class="sec a" data-at="0">04 · Results</div><h2 class="a" data-at="100">Accuracy on 10,000 photos the models never saw</h2></div>
-  <div class="r-rows" id="rRows"><div class="r-hdr a" data-at="200"><span>Method</span><span>Test accuracy</span><span>Training time</span></div></div>
-  <div class="r-foot a" data-at="2200"><p><b>The CNN wins</b>: 3.6 points above the SVM.</p><p class="muted">But it took about 12× longer to train.</p></div>
+  <div class="r-rows" id="rRows">
+    <div class="r-hdr a" data-at="200"><span>Method</span><span>Test accuracy</span><span>Training time</span></div>
+  </div>
+  <div class="r-cards">
+    <div class="card top cnn a" data-at="1600"><span class="n">+3.6 points</span><span class="t">The CNN beats the best classic method (SVM)</span></div>
+    <div class="card top a" data-at="1800"><span class="n">12×</span><span class="t">longer for the CNN to train than the Random Forest (85 s vs 7 s)</span></div>
+    <div class="card top svm a" data-at="2000"><span class="n">6.2 s</span><span class="t">for the SVM to label 10,000 photos. The CNN needs 0.6 s.</span></div>
+  </div>
   <aside class="notes"><ul>
     <li>Measured once on the 10,000 test images, after all tuning was done (tuning used 3-fold cross-validation and the validation set).</li>
-    <li>CNN 93.2%, SVM 89.6%, Random Forest 88.1%.</li>
-    <li>Trade-off: the CNN needs 85 seconds to train vs 7 seconds for the Random Forest, on a laptop CPU.</li>
+    <li>The bars use the full 0–100% scale. All three are close to 90%, and the CNN gets the most right: 93.2%.</li>
+    <li>Trade-offs: the CNN is the slowest to train, but the SVM is the slowest to use, because it compares each photo with ~15,000 stored training points (support vectors).</li>
     <li>Validation and test scores were almost the same, so the models are not over-fitted.</li>
   </ul></aside>
 </section>
@@ -438,11 +523,11 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
 <section class="slide" data-build="shirt">
   <div class="head"><div class="sec a" data-at="0">04 · Results</div><h2 class="a" data-at="100">The hardest case: Shirt vs. T-shirt</h2></div>
   <div class="h-row" id="hRow"></div>
-  <div class="h-stat a" data-at="900"><b id="hN">140</b><p class="lead">of 1,000 shirts were called "T-shirt" by the CNN</p></div>
-  <div class="h-f1 a" data-at="1100" id="hF1"><p class="pl">Shirt score (F1) per method</p></div>
+  <div class="card top cnn h-stat a" data-at="900"><span class="n" id="hN">140</span><span class="t">of 1,000 shirts were called "T-shirt" by the CNN. At 28 × 28 pixels, collars and buttons almost disappear.</span></div>
+  <div class="card h-f1 a" data-at="1100" id="hF1"><div class="kicker">Shirt score (F1, 0–1) per method</div></div>
   <aside class="notes"><ul>
-    <li>All five photos are labelled <b>Shirt</b> in the dataset, but the CNN said T-shirt. At 28×28 pixels, collars and buttons almost vanish.</li>
-    <li>Shirt is the weakest class for all three methods, and the CNN still handles it best.</li>
+    <li>All five photos are labelled <b>Shirt</b> in the dataset, but the CNN said T-shirt.</li>
+    <li>Shirt is the weakest class for all three methods, and the CNN still handles it best (F1 0.78).</li>
     <li>Some of these are ambiguous even for people (label noise).</li>
   </ul></aside>
 </section>
@@ -472,20 +557,17 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
   </ul></aside>
 </section>
 
-<!-- ============ 13 CONCLUSION ============ -->
+<!-- ============ 13 CLOSING ============ -->
 <section class="slide" data-build="end">
-  <div class="z-main"><div class="sec a" data-at="0">06 · Conclusion</div><h1 class="a" data-at="150" style="margin-top:20px">Seeing shapes beats counting pixels.</h1></div>
-  <div class="z-res">
-    <div class="rf a" data-at="500"><div class="k">Random Forest</div><div class="v">88.1%</div></div>
-    <div class="svm a" data-at="650"><div class="k">SVM</div><div class="v">89.6%</div></div>
-    <div class="cnn a" data-at="800"><div class="k">CNN</div><div class="v">93.2%</div></div>
+  <div class="z-main">
+    <h1 class="a" data-at="100">Thank you for listening</h1>
+    <div class="names a" data-at="400"><div class="nm"><b>Student name</b><span>Student ID</span></div><div class="nm"><b>Student name</b><span>Student ID</span></div></div>
   </div>
-  <div class="z-q a" data-at="1100"><b>Questions?</b><span class="mono muted" style="font-size:24px">github.com/Bassam-bulaihi/fashion-mnist-classification</span></div>
+  <div class="z-q a" data-at="700">Any questions?</div>
   <aside class="notes"><ul>
-    <li>The CNN uses the <b>spatial layout</b> of the image (edges → parts → shape), which is why it beats methods that treat pixels as an unordered list.</li>
-    <li>Classic methods are still useful when computing power is limited.</li>
+    <li>Summary if asked: the CNN was the most accurate (93.2%) because it uses the shape of the item, not single pixels. Classic methods are still useful when computing power is limited.</li>
     <li>Future work: data augmentation, colour photos, transfer learning from a pre-trained network.</li>
-    <li>Code, notebooks and report are on GitHub. Invite questions.</li>
+    <li>Code, notebooks and report: github.com/Bassam-bulaihi/fashion-mnist-classification</li>
   </ul></aside>
 </section>
 
@@ -520,17 +602,29 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 const pct = (p, d = 1) => p >= 1 - 0.5 * Math.pow(10, -d - 2) ? '>' + (100 - Math.pow(10, -d)).toFixed(d) + '%' : (p * 100).toFixed(d) + '%';
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
+/* Blue brightness scale for slide 4. Square-root spacing so small values
+   (0 vs 13) are clearly different shades instead of the same black. */
+const RAMP_LO = [241, 245, 253], RAMP_HI = [22, 46, 138];
+const rampT = v => Math.sqrt(Math.max(0, v) / 255);
+const rampRGB = v => { const t = rampT(v); return RAMP_LO.map((a, k) => Math.round(a + t * (RAMP_HI[k] - a))); };
+
 /* Real photo: grayscale exactly as in the dataset. Feature map: white → method colour. */
 function drawPx(cv, arr, tint) {
   const n = Math.round(Math.sqrt(arr.length)); cv.width = cv.height = n;
-  const ctx = cv.getContext('2d'), im = ctx.createImageData(n, n), c = tint ? hex(tint) : null;
-  const mx = tint ? Math.max(1e-6, ...arr) : 255;
-  arr.forEach((v, i) => { const t = tint ? Math.sqrt(Math.max(0, v) / mx) : v / 255;
-    for (let k = 0; k < 3; k++) im.data[i * 4 + k] = c ? 255 + t * (c[k] - 255) : 14 + t * (238 - 14);
-    im.data[i * 4 + 3] = 255; });
+  const ctx = cv.getContext('2d'), im = ctx.createImageData(n, n), c = tint && tint !== 'ramp' ? hex(tint) : null;
+  const mx = c ? Math.max(1e-6, ...arr) : 255;
+  arr.forEach((v, i) => {
+    let rgb;
+    if (tint === 'ramp') rgb = rampRGB(v);
+    else if (c) { const t = Math.sqrt(Math.max(0, v) / mx); rgb = c.map(x => 255 + t * (x - 255)); }
+    else { const g = 14 + (v / 255) * (238 - 14); rgb = [g, g, g]; }
+    im.data.set([rgb[0], rgb[1], rgb[2], 255], i * 4); });
   ctx.putImageData(im, 0, 0); return cv;
 }
 const photo = arr => drawPx(el('canvas', 'px photo'), arr);
+/* Each method slide: step k becomes current, earlier steps stay on */
+const stepper = (slide, S) => { const st = [...slide.querySelectorAll('.step')]; st.forEach(s => s.classList.remove('on', 'cur'));
+  return (k, ms) => S.at(ms, () => st.forEach((s, i) => { s.classList.toggle('on', i <= k); s.classList.toggle('cur', i === k && !STATIC); })); };
 
 /* ===========================================
    SLIDE BUILDERS (run once)
@@ -544,19 +638,17 @@ const B = {
     drawPx($('pPhoto'), g.img); $('pQ').dataset.label = C[g.true]; },
   data() { const g = $('dGrid'); C.forEach((name, c) => { const l = el('div', 'lab a', name); l.dataset.at = 250 + c * 60; g.appendChild(l);
     D.samples[c].forEach((img, j) => { const cv = photo(img); cv.className += ' a pop'; cv.dataset.at = 280 + c * 60 + j * 25; g.appendChild(cv); }); }); },
-  see() { drawPx($('sImg'), D.hero.img); for (let i = 0; i < 64; i++) $('sGrid').appendChild(el('div')); },
+  see() { drawPx($('sImg'), D.hero.img, 'ramp'); for (let i = 0; i < 64; i++) $('sGrid').appendChild(el('div'));
+    $('ramp').style.background = 'linear-gradient(90deg,' + [0, 8, 16, 32, 64, 100, 144, 196, 255].map(v => `rgb(${rampRGB(v)}) ${(v / 255 * 100).toFixed(1)}%`).join(',') + ')'; },
   methods() {
-    // Random Forest: three small trees, each with a highlighted path
     const tree = (x, col) => { let s = ''; const lv = [[[x + 70, 40]], [[x + 35, 105], [x + 105, 105]], [[x + 15, 170], [x + 55, 170], [x + 85, 170], [x + 125, 170]]];
       lv.slice(1).forEach((row, l) => row.forEach((p, i) => { const par = lv[l][Math.floor(i / 2)]; s += `<line x1="${par[0]}" y1="${par[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${col}" stroke-width="3" opacity=".55"/>`; }));
       lv.flat().forEach((p, i) => s += `<circle cx="${p[0]}" cy="${p[1]}" r="${i < 3 ? 12 : 9}" fill="${i === 0 || i === 2 || i === 5 ? col : '#fff'}" stroke="${col}" stroke-width="3"/>`); return s; };
     $('illRF').innerHTML = `<svg viewBox="0 0 440 220" width="400">${tree(10, COL.rf)}${tree(150, COL.rf)}${tree(290, COL.rf)}<text x="220" y="212" text-anchor="middle" font-family="IBM Plex Sans" font-size="18" fill="#6A7180">all trees vote</text></svg>`;
-    // SVM: two groups separated by the widest gap
     let s = '<svg viewBox="0 0 440 220" width="400"><polygon points="150,0 250,0 330,220 230,220" fill="#E8742A" opacity=".12"/><line x1="200" y1="0" x2="280" y2="220" stroke="#E8742A" stroke-width="4"/><line x1="150" y1="0" x2="230" y2="220" stroke="#E8742A" stroke-width="2" stroke-dasharray="7 6"/><line x1="250" y1="0" x2="330" y2="220" stroke="#E8742A" stroke-width="2" stroke-dasharray="7 6"/>';
     [[60, 50], [95, 90], [50, 130], [120, 150], [85, 185], [140, 40], [30, 90], [160, 110]].forEach(([x, y]) => s += `<circle cx="${x}" cy="${y}" r="10" fill="#E8742A"/>`);
     [[320, 40], [360, 80], [300, 110], [390, 140], [350, 180], [410, 60], [330, 150], [280, 60]].forEach(([x, y]) => s += `<circle cx="${x + 10}" cy="${y}" r="10" fill="#fff" stroke="#8C93A1" stroke-width="3"/>`);
     $('illSVM').innerHTML = s + '</svg>';
-    // CNN: the real sneaker, its real feature maps shrinking, then neurons
     const box = el('div'); box.style.cssText = 'display:flex;align-items:center;gap:18px';
     const add = (arr, size) => { const cv = drawPx(el('canvas', 'px'), arr, COL.cnn); cv.style.cssText = `width:${size}px;height:${size}px;border-radius:4px;box-shadow:0 0 0 1px rgba(47,107,219,.3)`; box.appendChild(cv); };
     const hp = photo(D.hero.img); hp.style.cssText = 'width:110px;height:110px'; box.appendChild(hp);
@@ -567,55 +659,63 @@ const B = {
   },
   rf() {
     drawPx($('rfIn'), D.hero.img);
-    // three trees, depth 3; tree 1 follows the REAL path of our first tree on this sneaker
-    const paths = [D.rf.tree_path.slice(0, 3).map(q => q.le ? 0 : 1), [1, 0, 1], [0, 1, 1]];
-    let s = '';
+    const Q = D.rf.tree_path.slice(0, 3), wrap = $('rfInWrap'), S = 290 / 28;
+    // the three real rules, and numbered markers on the exact pixels they test
+    $('rfRules').innerHTML = Q.map((q, k) => `<div class="rule" data-r="${k}"><span class="mkn">${k + 1}</span>brightness ≤ ${q.thr}? <em>${q.le ? 'yes' : 'no'} (${q.val})</em></div>`).join('');
+    Q.forEach((q, k) => { const m = el('div', 'mk', k + 1); m.dataset.r = k; Object.assign(m.style, { left: (q.col + .5) * S + 'px', top: (q.row + .5) * S + 'px' }); wrap.appendChild(m); });
+    // three trees; tree 1 follows the real path (yes = left), the others illustrate other routes
+    const paths = [Q.map(q => q.le ? 0 : 1), [1, 0, 1], [0, 1, 1]], names = ['Tree 1', 'Tree 2', 'Tree 200'];
+    let s = '', leaves = [];
     paths.forEach((path, t) => {
-      const x0 = t * 316, W = 280, pos = (l, i) => [x0 + (i + .5) * W / 2 ** l, 60 + l * 92];
+      const x0 = t * 210, W = 180, pos = (l, i) => [x0 + (i + .5) * W / 2 ** l, 50 + l * 72];
       let idx = 0; const onNodes = [[0, 0]];
       path.forEach((b, l) => { idx = idx * 2 + b; onNodes.push([l + 1, idx]); });
-      for (let l = 1; l <= 3; l++) for (let i = 0; i < 2 ** l; i++) { const [x, y] = pos(l, i), [px, py] = pos(l - 1, i >> 1);
-        const on = onNodes.findIndex(n => n[0] === l && n[1] === i);
+      const at = (l, i) => onNodes.findIndex(n => n[0] === l && n[1] === i);
+      for (let l = 1; l <= 3; l++) for (let i = 0; i < 2 ** l; i++) { const [x, y] = pos(l, i), [px, py] = pos(l - 1, i >> 1), on = at(l, i);
         s += `<line x1="${px}" y1="${py}" x2="${x}" y2="${y}" ${on > 0 ? `data-t="${t}" data-s="${on}"` : ''}/>`; }
-      for (let l = 0; l <= 3; l++) for (let i = 0; i < 2 ** l; i++) { const [x, y] = pos(l, i), on = onNodes.findIndex(n => n[0] === l && n[1] === i);
-        s += `<circle cx="${x}" cy="${y}" r="${l === 3 ? 11 : 15}" ${on >= 0 ? `data-t="${t}" data-s="${on}"` : ''}/>`; }
-      const [lx, ly] = pos(3, idx);
-      s += `<g class="vote" data-t="${t}" data-s="4"><rect x="${lx - 58}" y="${ly + 22}" width="116" height="36" rx="18" fill="#1F9D63"/><text x="${lx}" y="${ly + 46}" text-anchor="middle" style="fill:#fff;font-weight:600">Sneaker</text></g>`;
-      s += `<text x="${x0 + W / 2}" y="20" text-anchor="middle">Tree ${t + 1}</text>`;
+      for (let l = 0; l <= 3; l++) for (let i = 0; i < 2 ** l; i++) { const [x, y] = pos(l, i), on = at(l, i);
+        s += `<circle cx="${x}" cy="${y}" r="${l === 3 ? 9 : 13}" ${on >= 0 ? `data-t="${t}" data-s="${on}"` : ''}/>`; }
+      const [lx, ly] = pos(3, idx), cx = Math.min(Math.max(lx, x0 + 50), x0 + W - 50);
+      s += `<line x1="${lx}" y1="${ly + 9}" x2="${cx}" y2="${ly + 26}" class="cv" data-t="${t}" data-s="4"/>`;
+      s += `<g class="fadein" data-t="${t}" data-s="4"><rect x="${cx - 50}" y="${ly + 26}" width="100" height="32" rx="16" fill="#1F9D63"/><text x="${cx}" y="${ly + 48}" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:17px">Sneaker</text></g>`;
+      s += `<text x="${x0 + W / 2}" y="18" text-anchor="middle">${names[t]}</text>`;
+      leaves.push([cx, ly + 58]);
     });
+    s += '<text x="405" y="160" text-anchor="middle" style="font-size:26px">…</text>';
+    leaves.forEach(([x, y]) => s += `<line class="cv vote" x1="${x}" y1="${y}" x2="300" y2="400"/>`);
+    s += '<g class="fadein vbox"><rect x="150" y="400" width="300" height="80" rx="14" fill="#1F9D63"/><text x="300" y="430" text-anchor="middle" style="fill:#fff;font-size:16px;letter-spacing:.12em">MAJORITY VOTE</text><text x="300" y="462" text-anchor="middle" style="fill:#fff;font-size:24px;font-weight:600">Sneaker · 200 of 200</text></g>';
     $('rfTrees').innerHTML = s;
   },
-  svm() {
-    drawPx($('svmIn'), D.hero.img);
-    const c = D.svm.hero_coefs, mx = Math.max(...c.map(Math.abs));
-    $('svmComp').innerHTML = c.map(v => `<div class="row"><div class="bar"><i data-w="${Math.abs(v) / mx * 100}"></i></div><span class="v">${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}</span></div>`).join('') +
-      '<p class="muted" style="font:400 19px var(--font);margin-top:6px">… 44 more</p>';
-  },
+  svm() { drawPx($('svmIn'), D.hero.img); },
   cnn() {
     drawPx($('cnnIn'), D.hero.img);
-    const box = $('cnnBox'), W = D.walk;
-    const A = [0, 1, 2, 3].map(i => ({ arr: W.conv1[i], x: 30 + (i % 2) * 120, y: 70 + Math.floor(i / 2) * 120, s: 108 }));
-    const Bm = [0, 1, 2, 3].map(i => ({ arr: W.conv2[i], x: 360 + (i % 2) * 92, y: 110 + Math.floor(i / 2) * 92, s: 82 }));
+    const vis = $('cnnVis'), W = D.walk;
+    const A = [0, 1, 2].map(i => ({ arr: W.conv1[i], x: 10, y: 40 + i * 125, s: 100 }));
+    const Bm = [0, 1, 2, 3].map(i => ({ arr: W.conv2[i], x: 190, y: 40 + i * 93, s: 70 }));
     const top = W.dense.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 8).map(x => x[0]), dmx = top[0] || 1;
-    const N = top.map((v, i) => ({ v: v / dmx, x: 720, y: 20 + i * 50 }));
+    const N = top.map((v, i) => ({ v: v / dmx, x: 380, y: 45 + i * 50 }));
+    const O = W.probs.map((p, i) => ({ p, x: 515, y: 34 + i * 40, k: i }));
     let w = '';
-    A.forEach(a => w += `<line x1="0" y1="190" x2="${a.x}" y2="${a.y + a.s / 2}" data-g="0"/>`);
     A.forEach(a => Bm.forEach(b => w += `<line x1="${a.x + a.s}" y1="${a.y + a.s / 2}" x2="${b.x}" y2="${b.y + b.s / 2}" data-g="1"/>`));
-    Bm.forEach(b => N.forEach(n => w += `<line x1="${b.x + b.s}" y1="${b.y + b.s / 2}" x2="${n.x}" y2="${n.y + 15}" data-g="2"/>`));
-    N.forEach(n => w += `<line x1="${n.x + 30}" y1="${n.y + 15}" x2="868" y2="190" data-g="3"/>`);
-    $('cnnWires').innerHTML = w;
-    const map = (m, g) => { const cv = drawPx(el('canvas', 'px cnn-map a fade'), m.arr, COL.cnn); Object.assign(cv.style, { left: m.x + 'px', top: m.y + 'px', width: m.s + 'px', height: m.s + 'px' }); cv.dataset.g = g; box.appendChild(cv); };
-    A.forEach(m => map(m, 'A')); Bm.forEach(m => map(m, 'B'));
-    N.forEach(n => { const d = el('div', 'neuron a fade'); Object.assign(d.style, { left: n.x + 'px', top: n.y + 'px' }); d.dataset.g = 'N'; d.dataset.v = n.v; box.appendChild(d); });
-    [['L1', 'Layer 1 · edges', 30, 230], ['L2', 'Layer 2 · parts', 360, 184], ['Ln', 'Neurons · shape', 640, 190]].forEach(([g, t, x, w2]) => { const l = el('div', 'clab a fade', t); Object.assign(l.style, { left: x + 'px', top: '420px', width: w2 + 'px' }); l.dataset.g = g; box.appendChild(l); });
+    Bm.forEach(b => N.forEach(n => w += `<line x1="${b.x + b.s}" y1="${b.y + b.s / 2}" x2="${n.x - 14}" y2="${n.y}" data-g="2"/>`));
+    N.forEach(n => O.forEach(o => w += `<line x1="${n.x + 14}" y1="${n.y}" x2="${o.x - 9}" y2="${o.y}" data-g="3"/>`));
+    N.forEach(n => w += `<circle class="nr" cx="${n.x}" cy="${n.y}" r="14" data-v="${n.v}" style="fill:#2F6BDB;fill-opacity:0"/>`);
+    O.forEach(o => w += `<circle class="on-node" cx="${o.x}" cy="${o.y}" r="9" data-v="${o.p}" style="fill:#2F6BDB;fill-opacity:0"/>`);
+    const best = O.reduce((a, b) => b.p > a.p ? b : a);
+    w += `<text x="${best.x + 18}" y="${best.y + 6}" class="olab" style="fill:#2F6BDB;font-weight:600;opacity:0">${C[best.k]}</text>`;
+    [['Layer 1', 60], ['Layer 2', 225], ['Neurons', 380], ['10 classes', 515]].forEach(([t, x]) => w += `<text x="${x}" y="470" text-anchor="middle">${t}</text>`);
+    $('cnnNet').innerHTML = w;
+    [...A.map(m => [m, 'A']), ...Bm.map(m => [m, 'B'])].forEach(([m, g]) => { const cv = drawPx(el('canvas', 'px cmap a fade'), m.arr, COL.cnn);
+      Object.assign(cv.style, { left: m.x + 'px', top: m.y + 'px', width: m.s + 'px', height: m.s + 'px' }); cv.dataset.g = g; vis.appendChild(cv); });
     $('cnnProbs').innerHTML = W.probs.map((p, k) => [p, k]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([p, k]) =>
       `<div class="prow"><span>${C[k]}</span><span class="v">${pct(p, 2)}</span><div class="bar"><i data-w="${Math.max(p * 100, .5)}"></i></div></div>`).join('');
   },
   results() {
     const R = D.results, key = ['rf', 'svm', 'cnn'], nice = ['Random Forest', 'SVM', 'Neural Network (CNN)'];
-    R.forEach((m, i) => { const row = el('div', 'r-row a ' + key[i]); row.dataset.at = 300 + i * 200;
-      row.innerHTML = `<span class="name"><span class="dot bg-c"></span>${nice[i]}</span><div class="bar"><i data-w="${(m['Test accuracy'] - .8) / .2 * 100}"></i><span class="acc" data-to="${(m['Test accuracy'] * 100).toFixed(1)}">0%</span></div><span class="time">${m['Train time (s)'].toFixed(0)} s</span>`;
+    R.forEach((m, i) => { const row = el('div', 'r-row a ' + key[i]); row.dataset.at = 300 + i * 200; const a = m['Test accuracy'] * 100;
+      row.innerHTML = `<span class="name"><span class="dot bg-c"></span>${nice[i]}</span><div class="bar"><i data-w="${a}"><b>${a.toFixed(1)}%</b></i></div><span class="time">${m['Train time (s)'].toFixed(0)} s</span>`;
       $('rRows').appendChild(row); });
+    const ax = el('div', 'r-axis a'); ax.dataset.at = 900; ax.innerHTML = '<span></span><div><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div><span></span>'; $('rRows').appendChild(ax);
   },
   demo() { const s = $('xStrip');
     D.gallery.forEach((g, i) => { const cv = photo(g.img); if (g.cnn[0][0] !== g.true) cv.style.boxShadow = 'inset 0 -6px 0 #E8742A'; cv.onclick = () => showDemo(i); s.appendChild(cv); });
@@ -652,77 +752,83 @@ const resetBars = root => root.querySelectorAll('.bar i[data-w]').forEach(i => i
 const enter = {
   problem(S) { const q = $('pQ'); q.classList.remove('on'); q.textContent = '?'; S.at(2300, () => { q.classList.add('on'); q.textContent = q.dataset.label; }); },
   see() {
-    const img = D.hero.img, win = $('sWin'), cells = [...$('sGrid').children], s = 640 / 28, spots = [[11, 4], [13, 12], [9, 18], [16, 8]]; let n = 0, iv;
+    const img = D.hero.img, win = $('sWin'), cells = [...$('sGrid').children], s = 600 / 28, spots = [[10, 3], [13, 12], [9, 18], [16, 8]]; let n = 0, iv;
     const show = () => { const [r0, c0] = spots[n++ % spots.length];
       Object.assign(win.style, { left: c0 * s + 'px', top: r0 * s + 'px', width: 8 * s + 'px', height: 8 * s + 'px' });
       cells.forEach((d, i) => { const v = img[(r0 + Math.floor(i / 8)) * 28 + c0 + (i % 8)]; d.textContent = v;
-        d.style.background = `rgb(${v},${v},${v})`; d.style.color = v > 120 ? '#18202E' : '#fff'; }); };
-    show(); if (!REDUCED) iv = setInterval(show, 2200); return () => clearInterval(iv);
+        d.style.background = `rgb(${rampRGB(v)})`; d.style.color = rampT(v) > .55 ? '#fff' : '#18202E'; }); };
+    show(); if (!REDUCED) iv = setInterval(show, 2500); return () => clearInterval(iv);
   },
-  rf(S) {
-    const svg = $('rfTrees'), cap = $('rfCap'), Q = D.rf.tree_path;
-    svg.querySelectorAll('.on').forEach(e => e.classList.remove('on')); $('rfBar').style.width = '0'; $('rfVotes').textContent = '0'; cap.innerHTML = '&nbsp;';
-    const where = (r, c) => (r < 9 ? 'top' : r < 19 ? 'middle' : 'bottom') + (c < 9 ? '-left' : c < 19 ? '' : '-right');
-    for (let t = 0; t < 3; t++) for (let st = 0; st <= 4; st++)
-      S.at(900 + t * 1250 + st * 250, () => { svg.querySelectorAll(`[data-t="${t}"][data-s="${st}"]`).forEach(e => e.classList.add('on'));
-        if (t === 0 && st < 3) cap.innerHTML = `Question ${st + 1}: <b>Is the ${where(Q[st].row, Q[st].col)} of the image empty?</b> → ${Q[st].le ? 'Yes' : 'No'}`; });
-    S.at(900 + 3 * 1250, () => cap.innerHTML = '…and <b>197 more trees</b> vote the same way.');
-    S.at(5100, () => { $('rfBar').style.width = '100%'; const t0 = performance.now();
+  rf(S, slide) {
+    const svg = $('rfTrees'), step = stepper(slide, S);
+    slide.querySelectorAll('.on').forEach(e => { if (!e.hasAttribute('data-at')) e.classList.remove('on'); });
+    $('rfBar').style.width = '0'; $('rfVotes').textContent = '0';
+    const light = (t, st) => svg.querySelectorAll(`[data-t="${t}"][data-s="${st}"]`).forEach(e => e.classList.add('on'));
+    const rule = k => slide.querySelectorAll(`[data-r="${k}"]`).forEach(e => e.classList.add('on'));
+    step(0, 900);
+    [0, 1, 2].forEach(k => { S.at(1000 + k * 450, () => { rule(k); light(0, k); }); S.at(1220 + k * 450, () => light(0, k + 1)); });
+    step(1, 2500); S.at(2500, () => light(0, 4));
+    step(2, 3000); [1, 2].forEach(t => [0, 1, 2, 3, 4].forEach(st => S.at(3000 + (t - 1) * 450 + st * 80, () => light(t, st))));
+    step(3, 4000); S.at(4000, () => { svg.querySelectorAll('.vote, .vbox').forEach(e => e.classList.add('on')); });
+    S.at(4900, () => { $('rfBar').style.width = '100%'; const t0 = performance.now();
       const f = () => { const p = Math.min(1, (performance.now() - t0) / 900); $('rfVotes').textContent = Math.round(p * 200) + ' / 200'; if (p < 1) requestAnimationFrame(f); };
       if (STATIC) $('rfVotes').textContent = '200 / 200'; else f(); });
   },
-  svm(S) {
-    const cv = $('svmMap'), ctx = cv.getContext('2d'), Wd = cv.width, H = cv.height, P = 24, cap = $('svmCap');
+  svm(S, slide) {
+    const cv = $('svmMap'), ctx = cv.getContext('2d'), Wd = cv.width, H = cv.height, P = 30, step = stepper(slide, S);
     const X = x => P + x * (Wd - 2 * P), Y = y => H - P - y * (H - 2 * P), foot = k => k === 5 || k === 7 || k === 9;
     const { w, b } = D.svm.line, pts = D.svm.points, [hx, hy] = D.svm.hero_xy;
     const lineAt = off => [0, 1].map(x => [x, (off - b - w[0] * x) / w[1]]);
-    const phase = { pts: 0, line: 0, hero: 0 }; let raf;
-    resetBars($('svmComp')); cap.innerHTML = '&nbsp;';
+    const heroCv = drawPx(document.createElement('canvas'), D.hero.img);
+    const cen = sel => { const q = pts.filter(sel); return [q.reduce((s, p) => s + p[0], 0) / q.length, q.reduce((s, p) => s + p[1], 0) / q.length]; };
+    const cF = cen(p => foot(p[2])), cO = cen(p => !foot(p[2]));
+    const phase = { shrink: 0, pts: 0, line: 0, hero: 0 }; let raf;
     const seg = ([p, q]) => { ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(X(q[0]), Y(q[1])); ctx.stroke(); };
+    const pill = (txt, x, y, col) => { ctx.font = '600 17px "IBM Plex Sans", sans-serif'; const tw = ctx.measureText(txt).width + 24;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - 16, tw, 32, 16); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = col; ctx.textAlign = 'center'; ctx.fillText(txt, x, y + 6); ctx.textAlign = 'left'; };
     const draw = () => {
       ctx.clearRect(0, 0, Wd, H); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, Wd, H);
-      ctx.globalAlpha = phase.pts;
-      pts.forEach(([x, y, k]) => { ctx.beginPath(); ctx.arc(X(x), Y(y), 4.5, 0, 7); if (foot(k)) { ctx.fillStyle = 'rgba(232,116,42,.75)'; ctx.fill(); } else { ctx.strokeStyle = 'rgba(120,128,142,.45)'; ctx.lineWidth = 1.4; ctx.stroke(); } });
-      ctx.globalAlpha = 1;
+      if (phase.pts > 0) { ctx.globalAlpha = phase.pts;
+        pts.forEach(([x, y, k]) => { ctx.beginPath(); ctx.arc(X(x), Y(y), 4.5, 0, 7); if (foot(k)) { ctx.fillStyle = 'rgba(232,116,42,.75)'; ctx.fill(); } else { ctx.strokeStyle = 'rgba(120,128,142,.45)'; ctx.lineWidth = 1.4; ctx.stroke(); } });
+        ctx.globalAlpha = 1; }
       if (phase.line > 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, Wd, phase.line * H); ctx.clip();
         const [a1, a2] = lineAt(1), [b1, b2] = lineAt(-1);
         ctx.fillStyle = 'rgba(232,116,42,.12)'; ctx.beginPath(); ctx.moveTo(X(a1[0]), Y(a1[1])); ctx.lineTo(X(a2[0]), Y(a2[1])); ctx.lineTo(X(b2[0]), Y(b2[1])); ctx.lineTo(X(b1[0]), Y(b1[1])); ctx.fill();
         ctx.strokeStyle = '#E8742A'; ctx.setLineDash([9, 7]); ctx.lineWidth = 2; seg(lineAt(1)); seg(lineAt(-1));
-        ctx.setLineDash([]); ctx.lineWidth = 4; seg(lineAt(0)); ctx.restore(); }
-      if (phase.hero > 0) { const e = 1 - Math.pow(1 - phase.hero, 3), x = X(hx), y = Y(1.1 - e * (1.1 - hy));
-        ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fillStyle = '#E8742A'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#18202E'; ctx.stroke();
-        if (phase.hero >= 1) { ctx.font = '600 20px "IBM Plex Sans", sans-serif'; ctx.fillStyle = '#18202E'; ctx.fillText('our sneaker', x + 24, y + 7); } }
+        ctx.setLineDash([]); ctx.lineWidth = 4; seg(lineAt(0)); ctx.restore();
+        ctx.globalAlpha = phase.line; pill('FOOTWEAR', X(cF[0]), Y(Math.min(cF[1] + .3, .95)), '#E8742A'); pill('CLOTHES & BAGS', X(Math.min(cO[0] + .1, .8)), Y(Math.max(cO[1] - .3, .05)), '#6A7180'); ctx.globalAlpha = 1; }
+      if (phase.shrink > 0) { // the photo shrinks into a single point on the map
+        const e = 1 - Math.pow(1 - phase.shrink, 3), size = 200 + e * (16 - 200), x = Wd / 2 + e * (X(hx) - Wd / 2), y = H / 2 + e * (Y(hy) - H / 2);
+        if (phase.shrink < 1) { ctx.imageSmoothingEnabled = false; ctx.drawImage(heroCv, x - size / 2, y - size / 2, size, size);
+          ctx.fillStyle = '#18202E'; ctx.font = '600 20px "IBM Plex Sans", sans-serif'; ctx.textAlign = 'center'; ctx.globalAlpha = 1 - e; ctx.fillText('784 pixels → 50 numbers', Wd / 2, H / 2 + 140); ctx.globalAlpha = 1; ctx.textAlign = 'left'; }
+        else { ctx.beginPath(); ctx.arc(x, y, 12, 0, 7); ctx.fillStyle = '#E8742A'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#18202E'; ctx.stroke(); }
+        if (phase.hero > 0) { ctx.globalAlpha = phase.hero; ctx.beginPath(); ctx.arc(x, y, 12 + 14 * phase.hero, 0, 7); ctx.strokeStyle = '#18202E'; ctx.lineWidth = 2; ctx.stroke();
+          pill('our sneaker', x + 92, y - 34, '#18202E'); ctx.globalAlpha = 1; } }
     };
     const tween = (key, ms) => { if (STATIC) { phase[key] = 1; draw(); return; } const t0 = performance.now();
       const f = () => { phase[key] = Math.min(1, (performance.now() - t0) / ms); draw(); if (phase[key] < 1) raf = requestAnimationFrame(f); }; f(); };
     draw();
-    S.at(900, () => { growBars($('svmComp')); cap.innerHTML = 'Step 1: compress the photo into <b>50 numbers</b> (PCA).'; });
-    S.at(1800, () => { tween('pts', 600); cap.innerHTML = 'Step 2: every image becomes a point. <b style="color:#E8742A">Orange = footwear</b>, grey = the rest.'; });
-    S.at(2600, () => { tween('line', 700); cap.innerHTML = 'Step 3: draw the boundary with the <b>widest gap</b> between the groups.'; });
-    S.at(3500, () => { tween('hero', 900); cap.innerHTML = 'Step 4: place our sneaker and check which side it lands on.'; });
+    step(0, 900); S.at(1000, () => tween('shrink', 1300));
+    step(1, 2500); S.at(2500, () => tween('pts', 700));
+    step(2, 3400); S.at(3400, () => tween('line', 800));
+    step(3, 4400); S.at(4400, () => tween('hero', 500));
     return () => cancelAnimationFrame(raf);
   },
-  cnn(S) {
-    const box = $('cnnBox'), cap = $('cnnCap'), out = $('cnnProbs');
-    box.querySelectorAll('.on').forEach(e => e.classList.remove('on')); box.querySelectorAll('.neuron').forEach(n => n.style.background = '#fff');
-    resetBars(out); cap.innerHTML = '&nbsp;';
-    const show = g => box.querySelectorAll(`[data-g="${g}"]:not(line)`).forEach(e => e.classList.add('on'));
-    const lit = g => box.querySelectorAll(`#cnnWires line[data-g="${g}"]`).forEach(l => l.classList.add('on'));
-    S.at(900, () => { lit(0); cap.innerHTML = 'The photo passes through <b>learned filters</b>…'; });
-    S.at(1300, () => { show('A'); show('L1'); cap.innerHTML = 'Layer 1 finds <b>edges and outlines</b>.'; });
-    S.at(2000, () => lit(1));
-    S.at(2400, () => { show('B'); show('L2'); cap.innerHTML = 'Layer 2 combines them into <b>parts</b>: sole, toe, top line.'; });
-    S.at(3000, () => lit(2));
-    S.at(3400, () => { show('N'); show('Ln'); box.querySelectorAll('.neuron').forEach(n => n.style.background = `rgba(47,107,219,${n.dataset.v})`); cap.innerHTML = 'Neurons summarise the <b>whole shape</b> through the learned weights.'; });
-    S.at(4000, () => lit(3));
-    S.at(4500, () => growBars(out));
+  cnn(S, slide) {
+    const vis = $('cnnVis'), out = $('cnnProbs'), step = stepper(slide, S);
+    vis.querySelectorAll('.on').forEach(e => e.classList.remove('on')); vis.querySelectorAll('circle').forEach(c => c.style.fillOpacity = 0);
+    vis.querySelector('.olab').style.opacity = 0; resetBars(out);
+    const show = g => vis.querySelectorAll(`canvas[data-g="${g}"]`).forEach(e => e.classList.add('on'));
+    const lit = g => vis.querySelectorAll(`line[data-g="${g}"]`).forEach(l => l.classList.add('on'));
+    const fill = sel => vis.querySelectorAll(sel).forEach(c => c.style.fillOpacity = Math.max(.08, +c.dataset.v));
+    step(0, 900); S.at(1000, () => show('A'));
+    step(1, 2000); S.at(2000, () => lit(1)); S.at(2400, () => show('B'));
+    step(2, 3000); S.at(3000, () => lit(2)); S.at(3400, () => fill('.nr'));
+    step(3, 4000); S.at(4000, () => lit(3)); S.at(4400, () => { fill('.on-node'); vis.querySelector('.olab').style.opacity = 1; });
+    S.at(5000, () => growBars(out));
   },
-  results(S) {
-    const root = $('rRows'); resetBars(root); root.querySelectorAll('.acc').forEach(a => a.textContent = '0%');
-    [0, 1, 2].forEach(i => S.at(500 + i * 200, () => { const row = root.querySelectorAll('.r-row')[i]; growBars(row);
-      const a = row.querySelector('.acc'), to = +a.dataset.to, t0 = performance.now();
-      const f = () => { const p = STATIC ? 1 : Math.min(1, (performance.now() - t0) / 1000); a.textContent = (to * (1 - Math.pow(1 - p, 3))).toFixed(1) + '%'; if (p < 1) requestAnimationFrame(f); }; f(); }));
-  },
+  results(S, slide) { resetBars(slide); [0, 1, 2].forEach(i => S.at(500 + i * 200, () => growBars(slide.querySelectorAll('.r-row')[i]))); },
   shirt(S, slide) { resetBars(slide); S.at(1300, () => growBars(slide)); },
 };
 
@@ -782,7 +888,7 @@ class SlidePresentation {
    INLINE EDITING — E key or hover top-left. Auto-saves in this browser; Ctrl+S downloads an edited copy.
    =========================================== */
 const ORIGINAL_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-const STORE = 'cs432-deck-v2-edits', SEL = '.deck-stage h1, .deck-stage h2, .deck-stage h3, .deck-stage .lead, .deck-stage .p-goal p, .deck-stage .t-names div, .deck-stage .notes, .deck-stage .z-q b';
+const STORE = 'cs432-deck-v3-edits', SEL = '.deck-stage h1, .deck-stage h2, .deck-stage h3, .deck-stage .lead, .deck-stage .p-goal p, .deck-stage .nm b, .deck-stage .nm span, .deck-stage .notes, .deck-stage .z-q';
 const editables = [...document.querySelectorAll(SEL)]; editables.forEach((e, i) => e.dataset.e = i);
 Object.entries(JSON.parse(localStorage.getItem(STORE) || '{}')).forEach(([i, h]) => { if (editables[i]) editables[i].innerHTML = h; });
 const deck = new SlidePresentation();
