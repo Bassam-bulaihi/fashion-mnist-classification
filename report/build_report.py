@@ -136,9 +136,12 @@ B([f"<b>Hyper-parameter tuning (classic models):</b> <i>GridSearchCV</i> with <b
    f"{rfp['n_estimators']}, max_depth = {rfp['max_depth']}. SVM grid: C ∈ {{1, 5, 10}}, "
    f"γ ∈ {{scale, 0.05}}. Best: C = {svp['svc__C']}, γ = {svp['svc__gamma']}. The best "
    f"configuration was then refitted on all 50,000 training images.",
-   f"<b>CNN:</b> two convolutional blocks (32 and 64 filters, 3×3, ReLU, max-pooling, 25% dropout), "
-   f"a 128-unit dense layer with 50% dropout and a 10-way softmax output "
-   f"({summary['cnn_params']:,} parameters, trained from scratch with no pre-trained weights). "
+   f"<b>CNN:</b> a custom network designed for this project from standard Keras layers: two "
+   f"convolutional blocks, each with two 3×3 convolution layers (32 filters in block 1, 64 in block 2, "
+   f"ReLU) followed by 2×2 max-pooling and 25% dropout; then a dense layer of 128 neurons with 50% "
+   f"dropout and a 10-neuron softmax output layer, i.e. 4 convolution layers, 1 dense layer and 1 "
+   f"output layer ({summary['cnn_params']:,} parameters, trained from scratch with no pre-trained "
+   f"weights). "
    f"Adam optimiser (Kingma &amp; Ba, 2015), dropout (Srivastava et al., 2014), cross-entropy loss, batch size 128, up to 20 epochs with <b>early stopping</b> on "
    f"validation loss (patience 3, best weights restored). Training stopped after "
    f"{summary['cnn_epochs']} epochs.",

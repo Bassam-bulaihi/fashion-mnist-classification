@@ -396,7 +396,7 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
   <div class="m-cards">
     <div class="m-card rf a" data-at="300"><div class="ill" id="illRF"></div><div class="body"><h3>Random Forest</h3><p class="lead">Many decision trees ask yes/no questions, then average their answers.</p><p class="why">Why: fast and simple. Our baseline.</p></div></div>
     <div class="m-card svm a" data-at="500"><div class="ill" id="illSVM"></div><div class="body"><h3>Support Vector Machine</h3><p class="lead">Draws the widest possible boundary between categories.</p><p class="why">Why: one of the strongest classic methods.</p></div></div>
-    <div class="m-card cnn a" data-at="700"><div class="ill" id="illCNN"></div><div class="body"><h3>Neural Network (CNN)</h3><p class="lead">Layers of filters learn edges, then parts, then whole shapes.</p><p class="why">Why: designed for images.</p></div></div>
+    <div class="m-card cnn a" data-at="700"><div class="ill" id="illCNN"></div><div class="body"><h3>Neural Network (CNN)</h3><p class="lead">Layers of filters find edges, then larger patterns, then score each class.</p><p class="why">Why: designed for images.</p></div></div>
   </div>
   <div class="cite a" data-at="900">Random Forest: Breiman (2001) · SVM: Cortes &amp; Vapnik (1995) · CNN: LeCun et al. (1998)</div>
   <aside class="notes"><ul>
@@ -466,17 +466,17 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
 
 <!-- ============ 08 CNN ============ -->
 <section class="slide cnn" data-build="cnn">
-  <div class="head"><div class="sec a" data-at="0"><span class="dot bg-c"></span><span class="c">Method 3 · Neural Network (CNN)</span></div><h2 class="a" data-at="100">Layers learn edges, then parts, then the shape</h2></div>
+  <div class="head"><div class="sec a" data-at="0"><span class="dot bg-c"></span><span class="c">Method 3 · Neural Network (CNN)</span></div><h2 class="a" data-at="100">Layers find edges, then larger patterns, then score each class</h2></div>
   <div class="flow">
     <div class="f-in a" data-at="300"><div class="pl">Input</div><canvas class="px photo" id="cnnIn"></canvas></div>
     <div class="f-arrow a fade" data-at="600">→</div>
     <div class="f-model a" data-at="600"><div class="pl">How it decides</div>
       <div class="m-body">
         <div class="steps">
-          <div class="step"><span class="num">1</span><div><b>Layer 1: edges</b><span class="d">Small filters slide over the photo</span></div></div>
-          <div class="step"><span class="num">2</span><div><b>Layer 2: parts</b><span class="d">Edges combine into sole, toe, top</span></div></div>
-          <div class="step"><span class="num">3</span><div><b>Neurons: the shape</b><span class="d">Learned weights (the lines) mix the parts</span></div></div>
-          <div class="step"><span class="num">4</span><div><b>Score each class</b><span class="d">The highest probability wins</span></div></div>
+          <div class="step"><span class="num">1</span><div><b>Conv block 1</b><span class="d">2 layers. Small filters slide over the photo and find edges</span></div></div>
+          <div class="step"><span class="num">2</span><div><b>Conv block 2</b><span class="d">2 layers. Combine edges into larger patterns</span></div></div>
+          <div class="step"><span class="num">3</span><div><b>Dense layer</b><span class="d">128 neurons. Each combines all the patterns through learned weights (the lines)</span></div></div>
+          <div class="step"><span class="num">4</span><div><b>Output layer</b><span class="d">10 neurons, one score per class. The highest wins</span></div></div>
         </div>
         <div class="vis" id="cnnVis"><svg class="net" id="cnnNet" viewBox="0 0 600 500" width="600" height="500" style="position:absolute;left:0;top:0"></svg></div>
       </div></div>
@@ -486,8 +486,9 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
   </div>
   <aside class="notes"><ul>
     <li>These are the <b>real activations</b> of our trained network for this sneaker.</li>
-    <li>Layer 1: small filters find edges and outlines. Layer 2: combines them into parts such as the sole and the toe.</li>
-    <li>The signal flows through the learned <b>weights</b> (the lines) into neurons that summarise the shape, then into 10 output nodes, one per class.</li>
+    <li>Our CNN is custom: we designed it from standard Keras layers and trained it from scratch, with no pre-trained weights. It has 4 convolution layers in 2 blocks, 1 dense layer and 1 output layer. Every layer is made of neurons.</li>
+    <li>Block 1 (2 conv layers, 32 filters each): the pictures show it lighting up along the sneaker's outlines, i.e. edges. Block 2 (2 conv layers, 64 filters each): combines those into larger patterns. "Parts such as the sole" is the usual intuition; we did not test what each filter detects.</li>
+    <li>The signal flows through the learned <b>weights</b> (the lines) into the dense layer (128 neurons; 8 shown), then into the output layer: 10 neurons, one per class, turned into probabilities.</li>
     <li>467,818 weights, all learned from the training images. Training stopped early once the validation loss stopped improving (patience 3, best weights kept), to avoid over-fitting.</li>
   </ul></aside>
 </section>
@@ -718,7 +719,7 @@ const B = {
     O.forEach(o => w += `<circle class="on-node" cx="${o.x}" cy="${o.y}" r="9" data-v="${o.p}" style="fill:#2F6BDB;fill-opacity:0"/>`);
     const best = O.reduce((a, b) => b.p > a.p ? b : a);
     w += `<text x="${best.x + 18}" y="${best.y + 6}" class="olab" style="fill:#2F6BDB;font-weight:600;opacity:0">${C[best.k]}</text>`;
-    [['Layer 1', 60], ['Layer 2', 225], ['Neurons', 380], ['10 classes', 515]].forEach(([t, x]) => w += `<text x="${x}" y="470" text-anchor="middle">${t}</text>`);
+    [['Block 1', 60, ''], ['Block 2', 225, ''], ['Dense', 380, '8 of 128 shown'], ['Output', 515, '10 classes']].forEach(([t, x, sub]) => { w += `<text x="${x}" y="462" text-anchor="middle">${t}</text>`; if (sub) w += `<text x="${x}" y="484" text-anchor="middle" style="font-size:14px">${sub}</text>`; });
     $('cnnNet').innerHTML = w;
     [...A.map(m => [m, 'A']), ...Bm.map(m => [m, 'B'])].forEach(([m, g]) => { const cv = drawPx(el('canvas', 'px cmap a fade'), m.arr, COL.cnn);
       Object.assign(cv.style, { left: m.x + 'px', top: m.y + 'px', width: m.s + 'px', height: m.s + 'px' }); cv.dataset.g = g; vis.appendChild(cv); });
