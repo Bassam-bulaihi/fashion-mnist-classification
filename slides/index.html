@@ -173,6 +173,7 @@ canvas.photo { background: var(--photo); border-radius: 6px; }
 .f-model { align-self: stretch; background: color-mix(in srgb, var(--c) 6%, #fff); border-radius: 18px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent); padding: 22px 26px; }
 .m-body { display: grid; grid-template-columns: 330px 600px; gap: 24px; height: 530px; margin-top: 18px; }
 .vis { position: relative; width: 600px; height: 500px; }
+.vcap { position: absolute; left: 0; right: 0; top: 506px; text-align: center; font: 400 16px var(--font); color: var(--muted); }
 .f-out .big { font: 600 64px/1 var(--font); color: var(--c); margin-top: 10px; }
 .f-out .sub { font: 400 22px/1.45 var(--font); color: var(--muted); margin-top: 12px; }
 
@@ -260,6 +261,8 @@ canvas.photo { background: var(--photo); border-radius: 6px; }
 .z-main { position: absolute; left: var(--pad); top: 250px; width: 1500px; }
 .z-main h1 { font: 600 110px/1.05 var(--font); letter-spacing: -.02em; }
 .z-main .names { margin-top: 70px; }
+.cite { position: absolute; left: var(--pad); bottom: 46px; font: 400 18px/1.4 var(--font); color: var(--muted); }
+.cite b { font-weight: 600; }
 .z-q { position: absolute; left: var(--pad); right: var(--pad); top: 780px; border-top: 2px solid var(--text); padding-top: 30px; font: 600 64px var(--font); }
 
 /* ===========================================
@@ -344,12 +347,12 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
       </div>
       <div class="sleg">
         <div><b><span class="dot" style="background:#18202E"></span>Train</b><div class="q">50,000 photos</div><div class="w">the models learn from these</div></div>
-        <div><b><span class="dot" style="background:#6A7180"></span>Validation</b><div class="q">10,000 photos</div><div class="w">to tune the settings</div></div>
+        <div><b><span class="dot" style="background:#6A7180"></span>Validation</b><div class="q">10,000 photos</div><div class="w">to check the models while training</div></div>
         <div><b><span class="dot" style="background:#A3A9B4"></span>Test</b><div class="q">10,000 photos</div><div class="w">the final exam, used once</div></div>
       </div>
     </div>
     <div class="card d-src a" data-at="850">
-      <span>Source</span><span>Kaggle · Zalando Research · MIT licence</span>
+      <span>Source</span><span>Xiao et al. (2017), Zalando Research · via Kaggle · MIT licence</span>
       <span>Privacy</span><span>Products only: no people, no personal data</span>
     </div>
   </div>
@@ -357,7 +360,7 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
   <aside class="notes"><ul>
     <li>Fashion-MNIST by Zalando Research, downloaded from <b>Kaggle</b>. Each row of the CSV is one label + 784 pixel values.</li>
     <li>10 classes with exactly 7,000 images each, so plain accuracy is a fair measure.</li>
-    <li><b>Split:</b> the models learn from 50,000 photos (71.4%), 10,000 validation photos (14.3%) are used to tune settings, and the 10,000 test photos (14.3%) are used once, at the very end. The split is stratified, so every class keeps the same share.</li>
+    <li><b>Split:</b> the models learn from 50,000 photos (71.4%), 10,000 validation photos (14.3%) are used to check the models while training (the CNN stops when its validation loss stops improving; the Random Forest and SVM settings were chosen by 3-fold cross-validation on the training photos), and the 10,000 test photos (14.3%) are used once, at the very end. The split is stratified, so every class keeps the same share.</li>
     <li>Ethics of the data: product photos only, open MIT licence, no consent or privacy issues.</li>
   </ul></aside>
 </section>
@@ -380,7 +383,7 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
   <aside class="notes"><ul>
     <li>A computer does not see a shoe. It sees a grid of brightness numbers.</li>
     <li>The orange box moves over the sneaker; the grid shows the real numbers inside it. Light = 0 (empty), dark blue = 255.</li>
-    <li>Pre-processing: checked for missing values, scaled every pixel to 0–1.</li>
+    <li>Pre-processing: checked for missing values, scaled every pixel to 0–1. We also found 43 duplicate training photos and 10 test photos identical to training photos: too few to change the results.</li>
   </ul></aside>
 </section>
 
@@ -388,10 +391,11 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
 <section class="slide" data-build="methods">
   <div class="head"><div class="sec a" data-at="0">03 · The solution</div><h2 class="a" data-at="100">Three methods, one task</h2></div>
   <div class="m-cards">
-    <div class="m-card rf a" data-at="300"><div class="ill" id="illRF"></div><div class="body"><h3>Random Forest</h3><p class="lead">Many decision trees ask yes/no questions about pixels, then vote.</p><p class="why">Why: fast and easy to explain. Our baseline.</p></div></div>
+    <div class="m-card rf a" data-at="300"><div class="ill" id="illRF"></div><div class="body"><h3>Random Forest</h3><p class="lead">Many decision trees ask yes/no questions, then average their answers.</p><p class="why">Why: fast and simple. Our baseline.</p></div></div>
     <div class="m-card svm a" data-at="500"><div class="ill" id="illSVM"></div><div class="body"><h3>Support Vector Machine</h3><p class="lead">Draws the widest possible boundary between categories.</p><p class="why">Why: one of the strongest classic methods.</p></div></div>
     <div class="m-card cnn a" data-at="700"><div class="ill" id="illCNN"></div><div class="body"><h3>Neural Network (CNN)</h3><p class="lead">Layers of filters learn edges, then parts, then whole shapes.</p><p class="why">Why: designed for images.</p></div></div>
   </div>
+  <div class="cite a" data-at="900">Random Forest: Breiman (2001) · SVM: Cortes &amp; Vapnik (1995) · CNN: LeCun et al. (1998)</div>
   <aside class="notes"><ul>
     <li>The course asks for at least two algorithms; we compare <b>three</b>, from simplest to most powerful.</li>
     <li>Random Forest and SVM are classic machine learning (scikit-learn). The CNN is deep learning (TensorFlow/Keras), trained from scratch.</li>
@@ -401,7 +405,7 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
 
 <!-- ============ 06 RANDOM FOREST ============ -->
 <section class="slide rf" data-build="rf">
-  <div class="head"><div class="sec a" data-at="0"><span class="dot bg-c"></span><span class="c">Method 1 · Random Forest</span></div><h2 class="a" data-at="100">200 trees ask questions, then vote</h2></div>
+  <div class="head"><div class="sec a" data-at="0"><span class="dot bg-c"></span><span class="c">Method 1 · Random Forest</span></div><h2 class="a" data-at="100">200 trees ask questions, then combine their answers</h2></div>
   <div class="flow">
     <div class="f-in a" data-at="300" id="rfInWrap"><div class="pl">Input</div><canvas class="px photo" id="rfIn"></canvas></div>
     <div class="f-arrow a fade" data-at="600">→</div>
@@ -411,19 +415,19 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
           <div class="step"><span class="num">1</span><div><b>Ask yes/no questions</b><span class="d">Real rules from tree 1:</span><div id="rfRules"></div></div></div>
           <div class="step"><span class="num">2</span><div><b>Reach a leaf</b><span class="d">The answers lead to one guess</span></div></div>
           <div class="step"><span class="num">3</span><div><b>Repeat in 200 trees</b><span class="d">Each learned from different data</span></div></div>
-          <div class="step"><span class="num">4</span><div><b>Count the votes</b><span class="d">The most votes wins</span></div></div>
+          <div class="step"><span class="num">4</span><div><b>Average the answers</b><span class="d">The class with the highest average wins</span></div></div>
         </div>
         <div class="vis"><svg class="tree" id="rfTrees" viewBox="0 0 600 500" width="600" height="500"></svg></div>
       </div></div>
     <div class="f-arrow a fade" data-at="4700">→</div>
     <div class="f-out a" data-at="4700"><div class="pl">Output</div>
-      <div class="prow"><span>Votes</span><span class="v" id="rfVotes">0</span><div class="bar"><i id="rfBar"></i></div></div>
+      <div class="prow"><span>Trees</span><span class="v" id="rfVotes">0</span><div class="bar"><i id="rfBar"></i></div></div>
       <p class="big">Sneaker</p><p class="sub">All 200 trees agree.</p></div>
   </div>
   <aside class="notes"><ul>
     <li>A decision tree asks <b>yes/no questions about single pixels</b>, like "is this spot empty?". The three rules shown are the real first questions our first tree asks, and the numbered dots show which pixels it looks at.</li>
     <li>Brightness goes from 0 (empty) to 255. Pixels 1 and 2 are empty (0), pixel 3 is bright (223), so the tree goes left, left, right.</li>
-    <li>The answers lead to a leaf, which is the tree's guess. All 200 trees do this, each trained on a random part of the data, then they vote.</li>
+    <li>The answers lead to a leaf, which is the tree's guess. All 200 trees do this, each trained on a random part of the data. The forest averages the trees' class probabilities (scikit-learn uses this soft vote); here all 200 trees say Sneaker.</li>
     <li>Tuned with 3-fold cross-validation: 200 trees, max depth 20. Click the middle panel to replay.</li>
   </ul></aside>
 </section>
@@ -439,20 +443,20 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
         <div class="steps">
           <div class="step"><span class="num">1</span><div><b>Compress the photo</b><span class="d">784 pixels → 50 numbers (PCA)</span></div></div>
           <div class="step"><span class="num">2</span><div><b>Place it on a map</b><span class="d">Similar photos land close together</span></div></div>
-          <div class="step"><span class="num">3</span><div><b>Use the learned boundary</b><span class="d">Learned from 50,000 labelled photos, with the widest gap. Not clustering.</span></div></div>
+          <div class="step"><span class="num">3</span><div><b>Use the learned boundary</b><span class="d">Learned from labelled training photos, with the widest gap. Not clustering.</span></div></div>
           <div class="step"><span class="num">4</span><div><b>Check the side</b><span class="d">Footwear side → Sneaker</span></div></div>
         </div>
-        <div class="vis"><canvas id="svmMap" width="600" height="500" style="width:600px;height:500px;border-radius:12px"></canvas></div>
+        <div class="vis"><canvas id="svmMap" width="600" height="500" style="width:600px;height:500px;border-radius:12px"></canvas><div class="vcap">Simplified 2-D view. The real SVM uses 50 numbers and curved boundaries.</div></div>
       </div></div>
     <div class="f-arrow a fade" data-at="4900">→</div>
     <div class="f-out a" data-at="4900"><div class="pl">Output</div>
-      <p class="big">Sneaker</p><p class="sub">It lands on the footwear side, far from the boundary.</p></div>
+      <p class="big">Sneaker</p><p class="sub">It lands on the footwear side.</p></div>
   </div>
   <aside class="notes"><ul>
     <li>Step 1: <b>PCA</b> compresses the 784 pixels into 50 numbers that keep ~86% of the information. That makes the SVM much faster.</li>
-    <li>Step 2: those numbers are coordinates, so every photo is a point. Similar photos land close together. The dots are 1,500 real test photos (orange = footwear).</li>
+    <li>Step 2: those numbers are coordinates, so every photo is a point. Similar photos land close together. The dots are 1,500 real training photos (orange = footwear).</li>
     <li>Step 3: this is <b>not clustering</b>. During training the SVM saw 50,000 photos <i>with their labels</i> and learned the boundary that leaves the widest gap between classes.</li>
-    <li>Step 4: a new photo is classified by which side it falls on. The real model uses curved (RBF) boundaries in 50 dimensions for all 10 classes; this 2D map is a simplified view.</li>
+    <li>Step 4: a new photo is classified by which side it falls on. The real model uses curved (RBF) boundaries in 50 dimensions for all 10 classes; this 2D map with a straight line is only a simplified picture of the idea, fitted for the slide.</li>
   </ul></aside>
 </section>
 
@@ -480,7 +484,7 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
     <li>These are the <b>real activations</b> of our trained network for this sneaker.</li>
     <li>Layer 1: small filters find edges and outlines. Layer 2: combines them into parts such as the sole and the toe.</li>
     <li>The signal flows through the learned <b>weights</b> (the lines) into neurons that summarise the shape, then into 10 output nodes, one per class.</li>
-    <li>467,818 weights, all learned from the training images. Training stopped early once validation accuracy stopped improving, to avoid over-fitting.</li>
+    <li>467,818 weights, all learned from the training images. Training stopped early once the validation loss stopped improving (patience 3, best weights kept), to avoid over-fitting.</li>
   </ul></aside>
 </section>
 
@@ -496,10 +500,11 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
     <div class="card top svm a" data-at="2000"><span class="n">6.2 s</span><span class="t">for the SVM to label 10,000 photos. The CNN needs 0.6 s.</span></div>
   </div>
   <aside class="notes"><ul>
-    <li>Measured once on the 10,000 test images, after all tuning was done (tuning used 3-fold cross-validation and the validation set).</li>
+    <li>Measured once on the 10,000 test images, after all tuning was done (Random Forest and SVM settings came from 3-fold cross-validation on training photos; the CNN used the validation set to decide when to stop).</li>
     <li>The bars use the full 0–100% scale. All three are close to 90%, and the CNN gets the most right: 93.2%.</li>
     <li>Trade-offs: the CNN is the slowest to train, but the SVM is the slowest to use, because it compares each photo with ~15,000 stored training points (support vectors).</li>
-    <li>Validation and test scores were almost the same, so the models are not over-fitted.</li>
+    <li>Validation and test scores were almost the same, so the models are not over-fitted. For context, the dataset authors report 89.7% for an RBF SVM and 87.3% for a Random Forest, so our classic baselines are competitive.</li>
+    <li>Training time is the final fit only (grid search not included), on the same laptop CPU.</li>
   </ul></aside>
 </section>
 
@@ -515,6 +520,7 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
   <aside class="notes"><ul>
     <li>Real test images with the real answers of all three models. <b>Click any thumbnail</b> or "Next".</li>
     <li>Thumbnails with an orange underline are ones the CNN got wrong, so you can show a mistake live.</li>
+    <li>Say it out loud: this set includes extra mistakes on purpose (8 of 30). On the full test set the CNN is wrong only 6.8% of the time.</li>
     <li>The CNN also tells us how sure it is. Unsure predictions could be sent to a person to check.</li>
   </ul></aside>
 </section>
@@ -528,7 +534,7 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
   <aside class="notes"><ul>
     <li>All five photos are labelled <b>Shirt</b> in the dataset, but the CNN said T-shirt.</li>
     <li>Shirt is the weakest class for all three methods, and the CNN still handles it best (F1 0.78).</li>
-    <li>Some of these are ambiguous even for people (label noise).</li>
+    <li>Some of these are hard to tell apart even for people at this resolution.</li>
   </ul></aside>
 </section>
 
@@ -564,6 +570,7 @@ body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cur
     <div class="names a" data-at="400"><div class="nm"><b>Bassam Al-bulaihi</b><span>441109004</span></div><div class="nm"><b>Osama Al-meshal</b><span>422113105</span></div></div>
   </div>
   <div class="z-q a" data-at="700">Any questions?</div>
+  <div class="cite a" data-at="900"><b>Code, notebooks &amp; report:</b> github.com/Bassam-bulaihi/fashion-mnist-classification</div>
   <aside class="notes"><ul>
     <li>Summary if asked: the CNN was the most accurate (93.2%) because it uses the shape of the item, not single pixels. Classic methods are still useful when computing power is limited.</li>
     <li>Future work: data augmentation, colour photos, transfer learning from a pre-trained network.</li>
@@ -644,7 +651,7 @@ const B = {
     const tree = (x, col) => { let s = ''; const lv = [[[x + 70, 40]], [[x + 35, 105], [x + 105, 105]], [[x + 15, 170], [x + 55, 170], [x + 85, 170], [x + 125, 170]]];
       lv.slice(1).forEach((row, l) => row.forEach((p, i) => { const par = lv[l][Math.floor(i / 2)]; s += `<line x1="${par[0]}" y1="${par[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${col}" stroke-width="3" opacity=".55"/>`; }));
       lv.flat().forEach((p, i) => s += `<circle cx="${p[0]}" cy="${p[1]}" r="${i < 3 ? 12 : 9}" fill="${i === 0 || i === 2 || i === 5 ? col : '#fff'}" stroke="${col}" stroke-width="3"/>`); return s; };
-    $('illRF').innerHTML = `<svg viewBox="0 0 440 220" width="400">${tree(10, COL.rf)}${tree(150, COL.rf)}${tree(290, COL.rf)}<text x="220" y="212" text-anchor="middle" font-family="IBM Plex Sans" font-size="18" fill="#6A7180">all trees vote</text></svg>`;
+    $('illRF').innerHTML = `<svg viewBox="0 0 440 220" width="400">${tree(10, COL.rf)}${tree(150, COL.rf)}${tree(290, COL.rf)}<text x="220" y="212" text-anchor="middle" font-family="IBM Plex Sans" font-size="18" fill="#6A7180">answers are averaged</text></svg>`;
     let s = '<svg viewBox="0 0 440 220" width="400"><polygon points="150,0 250,0 330,220 230,220" fill="#E8742A" opacity=".12"/><line x1="200" y1="0" x2="280" y2="220" stroke="#E8742A" stroke-width="4"/><line x1="150" y1="0" x2="230" y2="220" stroke="#E8742A" stroke-width="2" stroke-dasharray="7 6"/><line x1="250" y1="0" x2="330" y2="220" stroke="#E8742A" stroke-width="2" stroke-dasharray="7 6"/>';
     [[60, 50], [95, 90], [50, 130], [120, 150], [85, 185], [140, 40], [30, 90], [160, 110]].forEach(([x, y]) => s += `<circle cx="${x}" cy="${y}" r="10" fill="#E8742A"/>`);
     [[320, 40], [360, 80], [300, 110], [390, 140], [350, 180], [410, 60], [330, 150], [280, 60]].forEach(([x, y]) => s += `<circle cx="${x + 10}" cy="${y}" r="10" fill="#fff" stroke="#8C93A1" stroke-width="3"/>`);
@@ -683,7 +690,7 @@ const B = {
     });
     s += '<text x="405" y="160" text-anchor="middle" style="font-size:26px">…</text>';
     leaves.forEach(([x, y]) => s += `<line class="cv vote" x1="${x}" y1="${y}" x2="300" y2="400"/>`);
-    s += '<g class="fadein vbox"><rect x="150" y="400" width="300" height="80" rx="14" fill="#1F9D63"/><text x="300" y="430" text-anchor="middle" style="fill:#fff;font-size:16px;letter-spacing:.12em">MAJORITY VOTE</text><text x="300" y="462" text-anchor="middle" style="fill:#fff;font-size:24px;font-weight:600">Sneaker · 200 of 200</text></g>';
+    s += '<g class="fadein vbox"><rect x="150" y="400" width="300" height="80" rx="14" fill="#1F9D63"/><text x="300" y="430" text-anchor="middle" style="fill:#fff;font-size:16px;letter-spacing:.12em">AVERAGE OF 200 TREES</text><text x="300" y="462" text-anchor="middle" style="fill:#fff;font-size:24px;font-weight:600">Sneaker · 200 of 200</text></g>';
     $('rfTrees').innerHTML = s;
   },
   svm() { drawPx($('svmIn'), D.hero.img); },

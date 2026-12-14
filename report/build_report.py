@@ -67,8 +67,8 @@ P(f"<b>Abstract.</b> We compare three algorithms for classifying 28×28 grayscal
   f"Support Vector Machine with an RBF kernel (after PCA), and a Convolutional Neural Network (CNN) "
   f"trained from scratch. On the 10,000-image held-out test set the CNN reaches "
   f"<b>{pct(CNN['Test accuracy'])}</b> accuracy, against {pct(SVM['Test accuracy'])} for the SVM and "
-  f"{pct(RF['Test accuracy'])} for the Random Forest. The most frequent error for every model is "
-  f"confusing <i>Shirt</i> with similar upper-body garments. We also discuss the ethical and social "
+  f"{pct(RF['Test accuracy'])} for the Random Forest. <i>Shirt</i> is the hardest class "
+  f"for every model, because it is easily confused with similar upper-body garments. We also discuss the ethical and social "
   f"implications of automating product classification.")
 
 # ---------------------------------------------------------------- 1
@@ -86,7 +86,7 @@ P("<b>Problem statement:</b> given a 28×28 grayscale image of a fashion product
 P("2. Dataset", h1)
 P("2.1 Source and features", h2)
 P("We use <b>Fashion-MNIST</b> (Xiao, Rasul &amp; Vollgraf, 2017), published by Zalando Research and "
-  "downloaded from Kaggle (<i>zalando-research/fashionmnist</i>) with the Kaggle command-line tool. "
+  "downloaded from Kaggle (Zalando Research, n.d.) with the Kaggle command-line tool. "
   "It contains 70,000 grayscale images of Zalando product photos, split into 60,000 training and "
   "10,000 test images. Kaggle provides them as CSV files where each row holds a <b>label</b> (0–9) "
   "and <b>784 features</b>, the intensities (0–255) of the 28×28 pixels. The ten classes are "
@@ -95,7 +95,10 @@ P("We use <b>Fashion-MNIST</b> (Xiao, Rasul &amp; Vollgraf, 2017), published by 
 fig("mean_images.png", 16.5, "Figure 1. Average image of each class. Upper-body garments (T-shirt, "
     "Pullover, Coat, Shirt) have very similar silhouettes.")
 P("2.2 Pre-processing", h2)
-B(["<b>Quality checks:</b> no missing values, all pixel values within 0–255, all ten labels present.",
+B(["<b>Quality checks:</b> no missing values, all pixel values within 0–255, all ten labels present. "
+   "We found 43 duplicate rows in the training set and 10 test images that are pixel-identical to a "
+   "training image. Both are too few (under 0.1%) to affect the results, so they were left in to keep "
+   "the official split comparable with other work.",
    "<b>Normalisation:</b> pixel values divided by 255 to lie in [0, 1], which helps the distance-based "
    "SVM and the gradient-based CNN converge.",
    "<b>Splitting:</b> 10,000 of the 60,000 training images are held out as a stratified "
@@ -118,11 +121,13 @@ B(["<b>Random Forest</b> (Breiman, 2001): an ensemble of decision trees trained 
    "boundary between classes, and the RBF kernel allows non-linear boundaries. It was among the best "
    "classic methods for image data before deep learning. Because training cost grows roughly "
    "quadratically with the number of samples, we first apply PCA (50 components) to keep training "
-   "feasible on a laptop CPU.",
+   "feasible on a laptop CPU. The 50 components keep about 86% of the pixel variance (Figure 2).",
    "<b>Convolutional Neural Network</b> (LeCun et al., 1998): flattening an image discards which pixels "
    "are neighbours. A CNN learns small filters that detect local patterns (edges, collars, soles) "
    "anywhere in the image and combines them into higher-level shapes. This spatial inductive bias "
    "is why CNNs are the standard approach to image classification."])
+fig("pca_variance.png", 12, "Figure 2. Cumulative variance explained by PCA. The dashed line marks the "
+    "50 components used by the SVM.")
 P("3.2 Training, validation and testing", h2)
 rfp, svp = classic["Random Forest"]["params"], classic["SVM (PCA-50 + RBF)"]["params"]
 B([f"<b>Hyper-parameter tuning (classic models):</b> <i>GridSearchCV</i> with <b>3-fold "
@@ -134,18 +139,22 @@ B([f"<b>Hyper-parameter tuning (classic models):</b> <i>GridSearchCV</i> with <b
    f"<b>CNN:</b> two convolutional blocks (32 and 64 filters, 3×3, ReLU, max-pooling, 25% dropout), "
    f"a 128-unit dense layer with 50% dropout and a 10-way softmax output "
    f"({summary['cnn_params']:,} parameters, trained from scratch with no pre-trained weights). "
-   f"Adam optimiser, cross-entropy loss, batch size 128, up to 20 epochs with <b>early stopping</b> on "
+   f"Adam optimiser (Kingma &amp; Ba, 2015), dropout (Srivastava et al., 2014), cross-entropy loss, batch size 128, up to 20 epochs with <b>early stopping</b> on "
    f"validation loss (patience 3, best weights restored). Training stopped after "
    f"{summary['cnn_epochs']} epochs.",
-   "<b>Validation:</b> the validation set was used for model selection and early stopping only.",
+   "<b>Validation:</b> the 10,000-image validation set was used for the CNN's early stopping and to "
+   "check every model's accuracy before testing. It was <i>not</i> used to choose the Random Forest "
+   "or SVM settings; those came from cross-validation on the training data.",
    "<b>Testing:</b> each final model was evaluated <b>once</b> on the untouched 10,000-image test "
    "set. We report accuracy, macro-averaged F1, per-class F1, confusion matrices and training time. "
-   "All random seeds are fixed (42) for reproducibility."])
+   "Training time is the final fit only (the grid search is not included), measured once on the "
+   "same CPU; the Random Forest used all CPU cores while the SVM uses one. All random seeds are fixed "
+   "(42); TensorFlow on a CPU can still differ very slightly between runs."])
 P("3.3 Tools", h2)
 P("Python 3.12, scikit-learn (Pedregosa et al., 2011), TensorFlow/Keras (Abadi et al., 2016), "
   "pandas, NumPy, Matplotlib and Seaborn. The work is organised in three Jupyter notebooks (EDA and "
   "pre-processing, classic ML, CNN and comparison) and version-controlled on GitHub. All training "
-  "ran on a laptop CPU, with no GPU.")
+  "ran on a laptop CPU, with no GPU. Exact library versions are pinned in requirements.txt.")
 
 # ---------------------------------------------------------------- 4
 P("4. Results", h1)
@@ -168,13 +177,15 @@ P(f"The CNN is the most accurate model ({pct(CNN['Test accuracy'])}), "
   f"{(CNN['Test accuracy'] - SVM['Test accuracy']) * 100:.1f} percentage points above the SVM and "
   f"{(CNN['Test accuracy'] - RF['Test accuracy']) * 100:.1f} points above the Random Forest. The "
   f"validation accuracy during tuning closely matched the final test accuracy for every model, which "
-  f"indicates that the models are not over-fitted to the validation data.")
-fig("cnn_training_curves.png", 11, "Figure 2. CNN loss and accuracy per epoch. Training and validation "
+  f"indicates that the models are not over-fitted to the validation data. For context, the dataset "
+  f"authors' benchmark (Xiao et al., 2017) reports 89.7% for an RBF SVM and 87.3% for the best "
+  f"Random Forest, so our classic baselines are competitive.")
+fig("cnn_training_curves.png", 16, "Figure 3. CNN loss and accuracy per epoch. Training and validation "
     "curves stay close (validation is briefly higher early on because dropout is active only during "
     "training). Validation loss stops improving after about epoch 12, so early stopping ends training.")
-fig("per_class_f1.png", 16, "Figure 3. F1-score per class on the test set. All models do well on "
+fig("per_class_f1.png", 16, "Figure 4. F1-score per class on the test set. All models do well on "
     "footwear, bags and trousers; <i>Shirt</i> is the hardest class for every model.")
-fig("confusion_matrices.png", 16.5, "Figure 4. Confusion matrices for the SVM and the CNN (rows: true "
+fig("confusion_matrices.png", 16.5, "Figure 5. Confusion matrices for the SVM and the CNN (rows: true "
     "class, columns: predicted class).")
 
 # ---------------------------------------------------------------- 5
@@ -182,20 +193,28 @@ P("5. Discussion", h1)
 P("<b>Where the models fail.</b> The most frequent CNN errors are " +
   ", ".join(f"{a} → {b} ({n})" for a, b, n in conf[:3]) +
   ". These garments share the same silhouette at 28×28 resolution, and the details that separate "
-  "them (buttons, collars, fabric) are mostly lost after downscaling. Many of the misclassified "
-  "images are ambiguous even to a human, which suggests the dataset contains some label noise.")
+  "them (buttons, collars, fabric) are mostly lost after downscaling. Some misclassified images are "
+  "ambiguous even to a human, and a few labels look doubtful (Figure 6: an image labelled "
+  "<i>Trouser</i> shows a full outfit), so part of the remaining error may be label noise rather "
+  "than model error.")
+fig("cnn_mistakes.png", 14, "Figure 6. Examples of test images the CNN got wrong, with the true label, "
+    "the prediction and the CNN's confidence.")
 P(f"<b>Accuracy versus cost.</b> The CNN gains accuracy because convolutions exploit spatial "
   f"structure, but it took about {CNN['Train time (s)'] / RF['Train time (s)']:.0f}× longer to train "
   f"than the Random Forest ({CNN['Train time (s)']:.0f} s vs. {RF['Train time (s)']:.0f} s on the "
   f"same CPU). The SVM is competitive once PCA removes redundant pixels and trains quickly, but it is "
   f"the slowest at prediction ({SVM['Inference on 10k (s)']:.1f} s per 10,000 images), because every "
   f"prediction is compared against thousands of stored support vectors. The Random Forest is the "
-  f"fastest and most interpretable. In a real deployment the choice depends on how much an error "
+  f"fastest at prediction ({RF['Inference on 10k (s)']:.2f} s). Its training time is close to the "
+  f"SVM's, and a single measurement cannot separate them. In a real deployment the choice depends on how much an error "
   f"costs compared with how much compute is available.")
 P("<b>Limitations.</b> The images are small, grayscale, centred and shot on a clean background, "
   "unlike real catalogue or user-uploaded photos. A production system would need colour, "
   "higher-resolution data and probably transfer learning from a large pre-trained network. "
-  "Hyper-parameter searches were kept small because of the CPU-only time budget.")
+  "Hyper-parameter searches were kept small because of the CPU-only time budget: the best SVM value "
+  "(C = 10) is the largest one tried, so a wider search might gain a little, and the CNN "
+  "architecture was not tuned. Each model was trained once, so small differences (such as training "
+  "time) are not statistically tested.")
 
 # ---------------------------------------------------------------- 6
 P("6. Ethical Considerations", h1)
@@ -210,8 +229,8 @@ B(["<b>Data consent and privacy:</b> the dataset has no people and no personal d
    "correct a wrong label.",
    "<b>Environmental cost:</b> the CNN used more compute than the classic models for a few points of "
    "accuracy. At web scale, that trade-off has a real energy cost and should be justified.",
-   "<b>Academic integrity:</b> all code was written for this project. The dataset, libraries and "
-   "methods are cited below, and no pre-trained models were used."])
+   "<b>Academic integrity:</b> the dataset, libraries and methods are cited below, and no "
+   "pre-trained models were used."])
 
 # ---------------------------------------------------------------- 7
 P("7. Social Implications", h1)
@@ -228,9 +247,10 @@ P("Automated product tagging lowers the cost of listing products online, which p
 # ---------------------------------------------------------------- 8
 P("8. Conclusion", h1)
 P(f"We built and compared three classifiers on Fashion-MNIST. A small CNN trained from scratch on a "
-  f"CPU reached {pct(CNN['Test accuracy'])} test accuracy, outperforming a tuned SVM "
-  f"({pct(SVM['Test accuracy'])}) and Random Forest ({pct(RF['Test accuracy'])}). This confirms that "
-  f"models which exploit spatial structure are better suited to images. All models struggle to "
+  f"CPU reached {pct(CNN['Test accuracy'])} test accuracy, outperforming the SVM "
+  f"({pct(SVM['Test accuracy'])}) and Random Forest ({pct(RF['Test accuracy'])}). On this dataset, "
+  f"the model that exploits spatial structure clearly outperformed the pixel-based ones, in line with "
+  f"the wider literature on image classification (LeCun et al., 1998). All models struggle to "
   f"separate visually similar tops. Future work: data augmentation, deeper networks or transfer "
   f"learning, and testing on more diverse, real-world product photos.")
 
