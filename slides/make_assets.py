@@ -124,7 +124,9 @@ comps = pca.components_[:6]
 pca_imgs = [[int(round(v)) for v in (c / np.abs(c).max() * 100)] for c in comps]
 pts_i = rng.choice(len(X_test), 1500, replace=False)
 Z = pca.transform(X_test[pts_i])[:, :2]
-Z = (Z - Z.min(0)) / (Z.max(0) - Z.min(0))
+zmin, zmax = Z.min(0), Z.max(0)
+Z = (Z - zmin) / (zmax - zmin)
+hero_xy = ((pca.transform(hero.reshape(1, -1))[0, :2] - zmin) / (zmax - zmin)).round(3).tolist()
 # a real linear boundary in the 2D map: footwear (5,7,9) vs everything else
 from sklearn.svm import LinearSVC
 ys = np.isin(y_test[pts_i], [5, 7, 9]).astype(int)
@@ -135,7 +137,7 @@ svm_info_line = {"w": [float(w[0]), float(w[1])], "b": float(b),
 
 hero_coefs = pca.transform(hero.reshape(1, -1))[0, :6] * (np.abs(comps).max(1))
 svm_info = {"pca_imgs": pca_imgs, "line": svm_info_line,
-            "hero_coefs": [round(float(v), 2) for v in hero_coefs],
+            "hero_coefs": [round(float(v), 2) for v in hero_coefs], "hero_xy": hero_xy,
             "var50": round(float(pca.explained_variance_ratio_.sum()), 3),
             "points": [[round(float(a), 3), round(float(b), 3), int(y_test[i])] for (a, b), i in zip(Z, pts_i)],
             "n_sv": int(svm.named_steps["svc"].n_support_.sum())}

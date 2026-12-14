@@ -6,32 +6,31 @@
 <title>Teaching a Computer to Recognise Clothes</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..500;1,6..72,400..500&family=Hanken+Grotesk:wght@400..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* ===========================================
-   THEME — Cobalt Grid (cream paper + one cobalt ink)
-   Change these variables to recolour the whole deck.
+   THEME — one colour per method, used everywhere
    =========================================== */
 :root {
-  --stage-bg: #14152b;
-  --slide-bg: #F0EBDE;
-  --paper: #F0EBDE;
-  --paper-2: #E6E0CE;
-  --ink: #1F2BE0;
-  --ink-soft: #5560E5;
-  --grid: rgba(31, 43, 224, 0.10);
-  --faint: rgba(31, 43, 224, 0.18);
-  --photo-bg: #101114;              /* real dataset photos are light-on-black */
-  --font-display: "Newsreader", Georgia, serif;
-  --font-body: "Hanken Grotesk", sans-serif;
-  --font-mono: "DM Mono", ui-monospace, monospace;
-  --edge: 80px;
+  --stage-bg: #1b1f27;
+  --slide-bg: #FBFAF7;
+  --text: #18202E;
+  --muted: #6A7180;
+  --line: #E4E2DC;
+  --soft: #F1EFEA;
+  --rf: #1F9D63;   /* Random Forest — green  */
+  --svm: #E8742A;  /* SVM — orange           */
+  --cnn: #2F6BDB;  /* CNN — blue             */
+  --photo: #0E0F12;
+  --font: "IBM Plex Sans", sans-serif;
+  --mono: "IBM Plex Mono", monospace;
+  --pad: 96px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 /* ===========================================
-   FIXED 16:9 STAGE — viewport-base.css (full contents)
+   FIXED 16:9 STAGE (viewport-base.css, full)
    =========================================== */
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--stage-bg, #000); }
 .deck-viewport { position: fixed; inset: 0; overflow: hidden; background: var(--stage-bg, #000); }
@@ -53,271 +52,198 @@ img, video, canvas, svg { max-width: 100%; max-height: 100%; }
 }
 
 /* ===========================================
-   SLIDE CANVAS — graph paper, hairlines, page number
+   BASE TYPE + SHARED SLIDE CHROME
    =========================================== */
-.slide { color: var(--ink); font-family: var(--font-body); transition: opacity .28s ease, visibility .28s; }
-.slide::before {            /* permanent graph-paper grid */
-  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px),
-                    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
-  background-size: 40px 40px;
-}
-.slide > * { z-index: 2; }
-.hair { position: absolute; left: var(--edge); right: var(--edge); height: 1.5px; background: var(--ink); }
-.hair.t { top: 28px; } .hair.b { bottom: 24px; }
-.pagenum { position: absolute; right: var(--edge); bottom: 46px; z-index: 4; background: var(--paper); padding: 2px 6px; font: 400 18px var(--font-mono); letter-spacing: .06em; }
-.notes { display: none; }   /* speaker notes live here; shown in the notes panel */
+.slide { color: var(--text); font-family: var(--font); transition: opacity .3s ease, visibility .3s; }
+.notes { display: none; }
+.pagenum { position: absolute; right: var(--pad); bottom: 44px; font: 400 18px var(--mono); color: var(--muted); }
+.head { position: absolute; left: var(--pad); right: var(--pad); top: 76px; }
+.sec { font: 600 18px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 12px; }
+.dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; background: var(--muted); flex: none; }
+h2 { font: 600 60px/1.1 var(--font); letter-spacing: -.01em; margin-top: 14px; }
+.lead { font: 400 30px/1.45 var(--font); color: var(--text); }
+.muted { color: var(--muted); }
+.mono { font-family: var(--mono); }
+.rf { --c: var(--rf); } .svm { --c: var(--svm); } .cnn { --c: var(--cnn); }
+.c { color: var(--c); }
+.bg-c { background: var(--c); }
 
-/* ===========================================
-   TYPOGRAPHY — serif statements, grotesk support, mono chrome
-   =========================================== */
-.h-hero    { font: 400 176px/0.92 var(--font-display); letter-spacing: -.01em; }
-.h-chapter { font: 400 118px/1 var(--font-display); letter-spacing: -.006em; }
-.h         { font: 400 78px/1 var(--font-display); letter-spacing: -.005em; }
-.callout   { font: 400 44px/1.15 var(--font-display); }
-.row-h     { font: 400 40px/1.08 var(--font-display); }
-i, em      { font-style: italic; color: var(--ink-soft); }
-.kicker    { font: 600 18px/1 var(--font-body); letter-spacing: .18em; text-transform: uppercase; }
-.body      { font: 400 27px/1.45 var(--font-body); }
-.small     { font: 400 22px/1.45 var(--font-body); }
-.mono      { font: 400 20px/1.2 var(--font-mono); letter-spacing: .05em; }
-.mono.lg   { font-size: 26px; }
-
-/* Topbar: section headline left, mono section tag right, cobalt rule beneath */
-.topbar { position: absolute; left: var(--edge); right: var(--edge); top: 92px; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid var(--ink); padding-bottom: 22px; }
-.topbar .mono { padding-bottom: 8px; white-space: nowrap; }
-.area { position: absolute; left: var(--edge); right: var(--edge); top: 250px; bottom: 110px; }
-
-/* ===========================================
-   RECURRING COMPONENTS
-   =========================================== */
-canvas.px   { image-rendering: pixelated; display: block; }
-canvas.photo{ background: var(--photo-bg); }
-canvas.map  { background: var(--paper); outline: 1px solid var(--faint); }
-.tagchip { display: inline-block; background: var(--ink); color: var(--paper); font: 500 20px var(--font-mono); letter-spacing: .06em; padding: 8px 14px; text-transform: uppercase; }
-.tagchip.ghost { background: transparent; color: var(--ink); outline: 1.5px solid var(--ink); }
-.rule-top { border-top: 1.5px solid var(--ink); padding-top: 16px; }
-.divider  { border-bottom: 1px solid var(--faint); }
-.glitch { position: absolute; top: 30px; height: 1024px; pointer-events: none; z-index: 1; }
-.qr { position: absolute; display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 4px; background: var(--paper); box-shadow: 0 0 0 1.5px var(--paper); }
-.qr span { aspect-ratio: 1; background: transparent; } .qr span.on { background: var(--ink); }
-
-/* ===========================================
-   ANIMATION — staggered reveals replay on every slide entry
-   Use style="--d:.3" to delay an element by 0.3 s
-   =========================================== */
-.rv  { opacity: 0; transform: translateY(26px); transition: opacity .8s var(--ease), transform .8s var(--ease); transition-delay: calc(var(--d, 0) * 1s); }
-.rvx { opacity: 0; transform: translateX(-30px); transition: opacity .8s var(--ease), transform .8s var(--ease); transition-delay: calc(var(--d, 0) * 1s); }
-.rvs { opacity: 0; transform: scale(.92); transition: opacity .7s var(--ease), transform .7s var(--ease); transition-delay: calc(var(--d, 0) * 1s); }
-.slide.visible .rv, .slide.visible .rvx, .slide.visible .rvs { opacity: 1; transform: none; }
-.grow { transform-origin: left center; transform: scaleX(0); transition: transform 1.1s var(--ease); transition-delay: calc(var(--d, 0) * 1s); }
-.slide.visible .grow { transform: scaleX(1); }
-.growy { transform-origin: bottom; transform: scaleY(0); transition: transform 1s var(--ease); transition-delay: calc(var(--d, 0) * 1s); }
-.slide.visible .growy { transform: scaleY(1); }
-
-/* ===========================================
-   SLIDE-SPECIFIC LAYOUTS
-   =========================================== */
-/* 01 Title */
-.title-sheet { position: absolute; right: var(--edge); top: 92px; display: grid; grid-template-columns: repeat(4, 150px); gap: 16px;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%); mask-image: linear-gradient(90deg, transparent 0%, #000 30%); }
-.title-sheet canvas { width: 150px; height: 150px; }
-.title-sheet canvas.hot { outline: 3px solid var(--ink); outline-offset: 6px; }
-.title-tag { position: absolute; }
-.names { position: absolute; left: var(--edge); bottom: 120px; display: flex; gap: 70px; }
-.names .who { border-top: 1.5px solid var(--ink); padding-top: 14px; min-width: 300px; }
-.names .who .n { font: 400 36px var(--font-display); margin-top: 10px; }
-
-/* 02 Idea: product cards */
-.products { position: absolute; left: var(--edge); right: var(--edge); top: 330px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 48px; }
-.product canvas { width: 100%; aspect-ratio: 1; }
-.product .tagline { display: flex; justify-content: space-between; margin-top: 22px; align-items: center; }
-
-/* 04 Data grid */
-.cls-grid { position: absolute; right: var(--edge); top: 232px; display: grid; grid-template-columns: 170px repeat(6, 68px); gap: 8px 8px; align-items: center; }
-.cls-grid canvas { width: 68px; height: 68px; }
-.cls-grid .mono { text-align: right; padding-right: 12px; font-size: 17px; text-transform: uppercase; }
-.stats { position: absolute; left: var(--edge); top: 300px; width: 760px; }
-.stat { display: flex; align-items: baseline; gap: 26px; padding: 20px 0; }
-.stat .v { font: 400 96px/1 var(--font-display); letter-spacing: -.015em; min-width: 330px; }
-
-/* 05 What it sees */
-.see-img { position: absolute; left: var(--edge); top: 250px; width: 700px; height: 700px; }
-.see-win { position: absolute; border: 3px solid var(--ink); box-shadow: 0 0 0 3px var(--paper); transition: left .7s var(--ease), top .7s var(--ease); }
-.numgrid { position: absolute; left: 900px; top: 250px; display: grid; grid-template-columns: repeat(8, 76px); grid-auto-rows: 64px; gap: 3px; }
-.numgrid div { display: flex; align-items: center; justify-content: center; font: 400 22px var(--font-mono); transition: background .5s, color .5s; }
-
-/* 06 Split */
-.cells { position: absolute; left: var(--edge); right: var(--edge); top: 410px; display: grid; grid-template-columns: repeat(70, 1fr); gap: 4px; height: 240px; }
-.cells span { background: var(--grid); transform: scaleY(0); transform-origin: bottom; transition: transform .5s var(--ease); }
-.cells span.on { transform: scaleY(1); }
-.cells span.tr { background: var(--ink); } .cells span.va { background: var(--ink-soft); opacity: .55; }
-.cells span.te { background: transparent; outline: 1.5px solid var(--ink); outline-offset: -1.5px; }
-.split-labels { position: absolute; left: var(--edge); right: var(--edge); top: 680px; display: grid; grid-template-columns: 50fr 10fr 10fr; gap: 24px; }
-.split-labels > div { border-top: 1.5px solid var(--ink); padding-top: 16px; }
-.split-labels .row-h { margin: 10px 0 8px; }
-.prep { position: absolute; left: var(--edge); right: var(--edge); bottom: 130px; display: flex; gap: 18px; }
-
-/* 07 Solution index */
-.trio { position: absolute; left: var(--edge); right: var(--edge); top: 420px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px; }
-.trio > div { border-top: 1.5px solid var(--ink); padding-top: 22px; }
-.trio .row-h { margin: 18px 0 16px; font-size: 48px; }
-.trio .why { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--faint); }
-.tools { position: absolute; left: var(--edge); right: var(--edge); bottom: 120px; display: flex; gap: 14px; align-items: center; }
-
-/* 08 One tree */
-.tree-img { position: absolute; left: var(--edge); top: 250px; width: 640px; height: 640px; }
-.tree-mark { position: absolute; width: 24px; height: 24px; outline: 3px solid var(--ink); outline-offset: 0; background: rgba(240,235,222,.15); }
-.tree-mark b { position: absolute; left: 30px; top: -12px; background: var(--ink); color: var(--paper); font: 500 18px var(--font-mono); padding: 3px 8px; }
-.qlist { position: absolute; left: 820px; right: var(--edge); top: 250px; }
-.q { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 20px; padding: 17px 0; border-bottom: 1px solid var(--faint); }
-.q .row-h { font-size: 36px; }
-.q .ans { font: 500 20px var(--font-mono); letter-spacing: .05em; text-transform: uppercase; }
-.verdict { margin-top: 30px; display: flex; gap: 20px; align-items: center; }
-
-/* 09 Votes */
-.votes { position: absolute; left: var(--edge); right: var(--edge); top: 280px; display: grid; grid-template-columns: 1fr 1fr; gap: 90px; }
-.vcase { display: grid; grid-template-columns: 380px 1fr; gap: 40px; row-gap: 50px; }
-.vcase canvas { width: 380px; height: 380px; }
-.vbar { display: grid; grid-template-columns: 140px 1fr 56px; align-items: center; gap: 14px; margin-bottom: 18px; }
-.vbar .track { height: 34px; background: var(--grid); }
-.vbar .fill { height: 100%; background: var(--ink); }
-.vbar .mono { font-size: 18px; }
-.vfoot { grid-column: 1 / -1; border-top: 1.5px solid var(--ink); padding-top: 18px; display: flex; justify-content: space-between; align-items: baseline; }
-
-/* 10 PCA ingredients */
-.ingr { position: absolute; left: var(--edge); right: var(--edge); top: 300px; display: flex; align-items: center; gap: 22px; }
-.ingr .term { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.ingr canvas { width: 180px; height: 180px; }
-.ingr .op { font: 400 64px var(--font-display); color: var(--ink); }
-.ingr .coef { font: 400 22px var(--font-mono); }
-.pca-foot { position: absolute; left: var(--edge); right: var(--edge); top: 690px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 56px; }
-.pca-foot > div { border-top: 1.5px solid var(--ink); padding-top: 18px; }
-.pca-foot .v { font: 400 84px/1 var(--font-display); margin: 8px 0; }
-
-/* 11 SVM map */
-.svm-canvas { position: absolute; left: var(--edge); top: 240px; width: 1100px; height: 720px; }
-.svm-side { position: absolute; left: 1260px; right: var(--edge); top: 260px; }
-.legend { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
-.legend .sw { width: 22px; height: 22px; }
-
-/* 12 Filter */
-.conv { position: absolute; left: var(--edge); right: var(--edge); top: 270px; display: grid; grid-template-columns: 560px 300px 560px; justify-content: space-between; align-items: start; }
-.conv-cell { position: relative; }
-.conv-cell canvas.big { width: 560px; height: 560px; }
-.kgrid { display: grid; grid-template-columns: repeat(3, 96px); gap: 4px; margin-top: 120px; }
-.kgrid div { height: 96px; display: flex; align-items: center; justify-content: center; font: 400 20px var(--font-mono); }
-.scanbox { position: absolute; width: 60px; height: 60px; border: 3px solid #fff; outline: 2px solid var(--ink); pointer-events: none; }
-.conv-cap { margin-top: 20px; }
-
-/* 13 Journey */
-.journey { position: absolute; left: var(--edge); right: var(--edge); top: 250px; bottom: 120px; display: grid; grid-template-columns: 240px 300px 300px 300px 140px 1fr; gap: 36px; }
-.jcol { display: flex; flex-direction: column; }
-.jcol .step { font: 500 18px var(--font-mono); letter-spacing: .06em; border-bottom: 1.5px solid var(--ink); padding-bottom: 12px; margin-bottom: 22px; }
-.jvis { height: 440px; display: flex; align-items: flex-start; }
-.jmaps { display: grid; gap: 8px; }
-.jcol .row-h { font-size: 32px; margin-top: 14px; }
-.jcol .mono { margin-top: 12px; font-size: 17px; opacity: .8; }
-.fprint { display: flex; flex-direction: column; gap: 1px; width: 100%; }
-.fprint span { height: 2.4px; background: var(--ink); }
-.probs .pr { display: grid; grid-template-columns: 120px 1fr 92px; gap: 10px; align-items: center; margin-bottom: 9px; }
-.probs .pr .track { height: 26px; background: var(--grid); }
-.probs .pr .fill { height: 100%; background: var(--ink); }
-.probs .pr .mono { font-size: 16px; margin: 0; opacity: 1; }
-
-/* 14 Training */
-.steps3 { position: absolute; left: var(--edge); top: 260px; width: 720px; }
-.steps3 .s { display: grid; grid-template-columns: 80px 1fr; gap: 10px; padding: 24px 0; border-bottom: 1px solid var(--faint); }
-.steps3 .row-h { font-size: 40px; margin-bottom: 10px; }
-.chart { position: absolute; left: 900px; right: var(--edge); top: 270px; height: 473px; display: flex; gap: 10px; align-items: flex-end; border-bottom: 1.5px solid var(--ink); }
-.chart .col { flex: 1; display: flex; flex-direction: column-reverse; gap: 3px; position: relative; height: 100%; }
-.chart .col span { height: 14px; background: var(--grid); }
-.chart .col span.on { background: var(--ink); }
-.chart .col.best span.on { background: var(--ink-soft); }
-.chart .col .lab { position: absolute; bottom: -40px; left: 0; right: 0; text-align: center; font: 400 16px var(--font-mono); }
-.chart-note { position: absolute; left: 900px; right: var(--edge); top: 810px; display: flex; justify-content: space-between; }
-.chart-y { position: absolute; left: 830px; top: 262px; height: 481px; display: flex; flex-direction: column; justify-content: space-between; font: 400 16px var(--font-mono); text-align: right; }
-
-/* 15 Results */
-.res { position: absolute; left: var(--edge); right: var(--edge); top: 260px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
-.rcol { padding: 30px 34px; outline: 1.5px solid var(--faint); background: rgba(240,235,222,.6); }
-.rcol.win { outline: 3px solid var(--ink); }
-.rcol .big { font: 400 150px/1 var(--font-display); letter-spacing: -.02em; margin: 18px 0 10px; }
-.rcol .big small { font-size: 70px; }
-.pbar { display: grid; grid-template-columns: repeat(25, 1fr); gap: 3px; height: 34px; margin: 12px 0 30px; }
-.pbar span { background: var(--grid); } .pbar span.on { background: var(--ink); }
-.kv { display: flex; justify-content: space-between; padding: 14px 0; border-top: 1px solid var(--faint); }
-
-/* 16 Live demo */
-.demo-img { position: absolute; left: var(--edge); top: 250px; width: 520px; height: 520px; }
-.demo-side { position: absolute; left: 680px; right: var(--edge); top: 250px; }
-.demo-side .pr { display: grid; grid-template-columns: 220px 1fr 120px; gap: 18px; align-items: center; margin-bottom: 16px; }
-.demo-side .pr .track { height: 44px; background: var(--grid); }
-.demo-side .pr .fill { height: 100%; background: var(--ink); transition: width .7s var(--ease); }
-.demo-side .pr .row-h { font-size: 34px; }
-.others { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 30px; margin-top: 44px; }
-.others > div { border-top: 1.5px solid var(--ink); padding-top: 14px; }
-.others .row-h { font-size: 34px; margin-top: 8px; }
-.strip { position: absolute; left: var(--edge); right: var(--edge); bottom: 112px; display: flex; gap: 8px; align-items: center; }
-.strip canvas { width: 44px; height: 44px; cursor: pointer; opacity: .55; transition: opacity .2s, outline .2s; }
-.strip canvas.sel { opacity: 1; outline: 3px solid var(--ink); outline-offset: 3px; }
-.strip canvas.bad { box-shadow: inset 0 -5px 0 var(--ink-soft); }
-.nextbtn { margin-left: auto; background: var(--ink); color: var(--paper); border: 0; font: 500 20px var(--font-mono); letter-spacing: .08em; padding: 14px 22px; cursor: pointer; text-transform: uppercase; }
-
-/* 17 Shirt */
-.shirts { position: absolute; left: var(--edge); top: 260px; display: grid; grid-template-columns: repeat(5, 150px); gap: 18px; }
-.shirts canvas { width: 150px; height: 150px; }
-.shirts .mono { font-size: 16px; margin-top: 10px; }
-.shirt-stat { position: absolute; left: var(--edge); top: 560px; width: 860px; }
-.shirt-stat .v { font: 400 150px/1 var(--font-display); letter-spacing: -.02em; }
-.f1 { position: absolute; left: 1080px; right: var(--edge); top: 260px; }
-.f1 .r { display: grid; grid-template-columns: 170px 1fr 70px; gap: 16px; align-items: center; margin-bottom: 14px; }
-.f1 .r .track { height: 34px; background: var(--grid); }
-.f1 .r .fill { height: 100%; background: var(--ink); opacity: .35; }
-.f1 .r.hl .fill { opacity: 1; }
-.f1 .r .mono { font-size: 18px; }
-
-/* 18-19 Ethics / Society */
-.quad { position: absolute; left: var(--edge); right: var(--edge); top: 300px; display: grid; grid-template-columns: 1fr 1fr; gap: 90px 90px; }
-.quad .row-h { font-size: 54px; }
-.quad .small { font-size: 27px; }
-.quad .it { display: grid; grid-template-columns: 70px 1fr; gap: 10px; padding-top: 22px; border-top: 1.5px solid var(--ink); }
-.quad .row-h { margin-bottom: 12px; }
-.two { position: absolute; left: var(--edge); right: var(--edge); top: 270px; display: grid; grid-template-columns: 1fr 1fr; gap: 90px; }
-.two .col-h { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid var(--ink); padding-bottom: 16px; margin-bottom: 10px; }
-.two .li { display: grid; grid-template-columns: 60px 1fr; padding: 34px 0; border-bottom: 1px solid var(--faint); }
-.two .li .row-h { font-size: 42px; }
-
-/* 20 Conclusion / 21 Close */
-.concl { position: absolute; left: var(--edge); top: 170px; width: 1300px; }
-.take { position: absolute; left: var(--edge); right: 520px; bottom: 120px; }
-.take .t { display: grid; grid-template-columns: 70px 1fr; padding: 20px 0; border-bottom: 1px solid var(--faint); align-items: baseline; }
-.close { position: absolute; right: var(--edge); top: 250px; text-align: right; }
-
-/* ===========================================
-   PRESENTER CHROME (outside the slide design): controls + notes
-   =========================================== */
-.deck-controls { left: 22px; right: auto; transform: none; display: flex; gap: 8px; align-items: center; transition: opacity .4s; }
-.deck-controls.idle { opacity: 0; }
-.deck-controls button, .deck-controls .count { font: 500 13px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); padding: 8px 12px; cursor: pointer; }
-.deck-controls .count { cursor: default; }
-.deck-controls button.on { background: var(--ink); color: var(--paper); }
-.notes-panel { position: fixed; left: 0; right: 0; bottom: 0; height: 30vh; z-index: 900; background: var(--paper); border-top: 2px solid var(--ink); color: var(--ink);
-  transform: translateY(100%); transition: transform .35s var(--ease); display: flex; flex-direction: column; }
-.notes-panel.open { transform: none; }
-.notes-panel header { display: flex; justify-content: space-between; padding: 12px 24px; border-bottom: 1px solid var(--faint); font: 500 13px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; }
-.notes-body { padding: 16px 24px 24px; overflow: auto; font: 400 17px/1.55 var(--font-body); max-width: 1200px; }
-.notes-body ul { padding-left: 22px; } .notes-body li { margin-bottom: 6px; }
-.notes-body b { font-weight: 650; }
-
-/* Inline editing (E key / top-left hover) */
+/* Sequenced animation: elements with data-at="ms" get .on at that time
+   (one explicit timeline per slide, so nothing appears out of order) */
+.a { opacity: 0; transform: translateY(18px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+.a.on { opacity: 1; transform: none; }
+.a.fade { transform: none; }
+.a.pop { transform: scale(.9); } .a.pop.on { transform: none; }
+html.static .a { opacity: 1 !important; transform: none !important; }
 html.static *, html.static *::before, html.static *::after { transition: none !important; animation: none !important; }
+
+canvas.px { image-rendering: pixelated; display: block; }
+canvas.photo { background: var(--photo); border-radius: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; font: 500 24px var(--font); color: #fff; background: var(--c, var(--text)); }
+
+/* ===========================================
+   01 TITLE
+   =========================================== */
+.t-left { position: absolute; left: var(--pad); top: 150px; width: 960px; }
+.t-left h1 { font: 600 92px/1.04 var(--font); letter-spacing: -.02em; margin: 24px 0 34px; }
+.t-left .chips { display: flex; gap: 14px; margin-top: 44px; }
+.t-names { position: absolute; left: var(--pad); bottom: 120px; display: flex; gap: 80px; }
+.t-names div { border-top: 2px solid var(--text); padding-top: 14px; min-width: 300px; font: 500 30px var(--font); }
+.t-grid { position: absolute; right: var(--pad); top: 170px; display: grid; grid-template-columns: repeat(4, 150px); gap: 14px; }
+.t-grid canvas { width: 150px; height: 150px; }
+.t-grid canvas.hot { box-shadow: 0 0 0 4px var(--slide-bg), 0 0 0 8px var(--cnn); }
+
+/* 02 PROBLEM */
+.p-photo { position: absolute; left: var(--pad); top: 270px; width: 470px; }
+.p-photo canvas { width: 470px; height: 470px; }
+.p-tag { margin-top: 24px; display: flex; align-items: center; gap: 16px; font: 500 26px var(--font); }
+.p-q { display: inline-flex; width: 200px; height: 52px; border-radius: 999px; border: 2px dashed var(--muted); align-items: center; justify-content: center; font: 500 26px var(--font); color: var(--muted); transition: all .5s var(--ease); }
+.p-q.on { border: 2px solid var(--text); background: var(--text); color: #fff; }
+.p-right { position: absolute; left: 680px; right: var(--pad); top: 280px; }
+.p-row { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 26px 0; border-bottom: 1px solid var(--line); }
+.p-row .n { font: 500 24px var(--mono); color: var(--muted); padding-top: 6px; }
+.p-goal { margin-top: 40px; padding: 34px 40px; border-radius: 14px; background: var(--text); color: #fff; }
+.p-goal .sec { color: #AEB4C0; margin-bottom: 14px; }
+.p-goal p { font: 500 34px/1.4 var(--font); }
+
+/* 03 DATA */
+.d-stats { position: absolute; left: var(--pad); top: 270px; width: 820px; }
+.d-stat { display: flex; align-items: baseline; gap: 28px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.d-stat b { font: 600 84px/1 var(--font); letter-spacing: -.02em; min-width: 300px; }
+.d-meta { margin-top: 34px; display: grid; grid-template-columns: 150px 1fr; row-gap: 16px; font: 400 24px/1.4 var(--font); }
+.d-meta span:nth-child(odd) { color: var(--muted); font: 500 18px var(--font); letter-spacing: .12em; text-transform: uppercase; padding-top: 5px; }
+.d-grid { position: absolute; right: var(--pad); top: 240px; display: grid; grid-template-columns: 160px repeat(6, 66px); gap: 8px; align-items: center; }
+.d-grid canvas { width: 66px; height: 66px; border-radius: 4px; }
+.d-grid .lab { text-align: right; padding-right: 12px; font: 500 19px var(--font); color: var(--muted); }
+
+/* 04 WHAT IT SEES */
+.s-img { position: absolute; left: var(--pad); top: 250px; width: 640px; height: 640px; }
+.s-img canvas { width: 640px; height: 640px; }
+.s-win { position: absolute; border: 4px solid var(--cnn); border-radius: 4px; transition: left .7s var(--ease), top .7s var(--ease); }
+.s-grid { position: absolute; left: 860px; top: 250px; display: grid; grid-template-columns: repeat(8, 80px); grid-auto-rows: 64px; gap: 4px; }
+.s-grid div { display: flex; align-items: center; justify-content: center; font: 500 22px var(--mono); border-radius: 4px; transition: background .5s, color .5s; }
+.s-cap { position: absolute; left: 860px; top: 830px; width: 960px; }
+
+/* 05 THREE METHODS */
+.m-cards { position: absolute; left: var(--pad); right: var(--pad); top: 270px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.m-card { background: #fff; border-radius: 16px; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+.m-card .ill { height: 300px; background: color-mix(in srgb, var(--c) 9%, #fff); border-bottom: 4px solid var(--c); display: flex; align-items: center; justify-content: center; }
+.m-card .body { padding: 30px 34px 36px; }
+.m-card h3 { font: 600 38px/1.15 var(--font); color: var(--c); margin-bottom: 14px; }
+.m-card .lead { font-size: 26px; }
+.m-card .why { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); font: 400 22px/1.45 var(--font); color: var(--muted); }
+
+/* 06–08 METHOD FLOW (same layout for all three) */
+.flow { position: absolute; left: var(--pad); right: var(--pad); top: 250px; height: 640px; display: grid; grid-template-columns: 300px 60px 1fr 60px 330px; }
+.pl { font: 600 17px var(--font); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-bottom: 20px; display: flex; gap: 10px; align-items: center; }
+.f-in canvas { width: 300px; height: 300px; }
+.f-arrow { display: flex; align-items: center; justify-content: center; font: 400 56px var(--font); color: var(--c); padding-bottom: 120px; }
+.f-model { position: relative; background: color-mix(in srgb, var(--c) 6%, #fff); border-radius: 18px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent); padding: 24px 30px; }
+.f-model .stage-box { position: relative; width: 100%; height: 460px; }
+.f-cap { position: absolute; left: 30px; right: 30px; bottom: 24px; font: 400 25px/1.4 var(--font); }
+.f-out .big { font: 600 64px/1 var(--font); color: var(--c); margin-top: 18px; }
+.f-out .sub { font: 400 22px/1.45 var(--font); color: var(--muted); margin-top: 12px; }
+.bar { height: 30px; background: var(--soft); border-radius: 6px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--c); border-radius: 6px; transition: width 1s var(--ease); }
+.prow { display: grid; grid-template-columns: 1fr 120px; gap: 6px 12px; align-items: center; margin-bottom: 16px; font: 500 22px var(--font); }
+.prow .bar { grid-column: 1 / -1; }
+.prow .v { text-align: right; font: 500 20px var(--mono); }
+
+/* RF trees */
+.tree line { stroke: #C9CDD4; stroke-width: 3; transition: stroke .3s, stroke-width .3s; }
+.tree line.on { stroke: var(--rf); stroke-width: 6; }
+.tree circle { fill: #fff; stroke: #B8BDC6; stroke-width: 3; transition: fill .3s, stroke .3s; }
+.tree circle.on { fill: var(--rf); stroke: var(--rf); }
+.tree .vote { opacity: 0; transition: opacity .4s; } .tree .vote.on { opacity: 1; }
+.tree text { font: 500 20px var(--font); fill: var(--muted); }
+
+/* CNN wires */
+.wires line { stroke: #D5DAE3; stroke-width: 1.6; transition: stroke .5s, stroke-opacity .5s; }
+.wires line.on { stroke: var(--cnn); stroke-opacity: .55; stroke-dasharray: 10 8; animation: flow 1s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -36; } }
+.cnn-map { position: absolute; border-radius: 4px; box-shadow: 0 0 0 1px rgba(47,107,219,.25); }
+.neuron { position: absolute; width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--cnn); background: #fff; transition: background .5s; }
+.clab { position: absolute; font: 500 19px var(--font); color: var(--muted); text-align: center; }
+
+/* SVM */
+.svm-comp { position: absolute; left: 0; top: 0; width: 200px; }
+.svm-comp .row { display: grid; grid-template-columns: 1fr 64px; align-items: center; gap: 8px; margin-bottom: 10px; }
+.svm-comp .row .bar { height: 20px; }
+.svm-comp .row .v { font: 500 17px var(--mono); text-align: right; }
+
+/* 09 RESULTS */
+.r-rows { position: absolute; left: var(--pad); right: var(--pad); top: 290px; }
+.r-row { display: grid; grid-template-columns: 420px 1fr 240px; align-items: center; gap: 40px; padding: 30px 0; border-bottom: 1px solid var(--line); }
+.r-row .name { display: flex; align-items: center; gap: 16px; font: 600 34px var(--font); }
+.r-row .bar { height: 64px; border-radius: 10px; position: relative; }
+.r-row .bar i { border-radius: 10px; }
+.r-row .acc { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font: 600 34px var(--font); color: var(--text); }
+.r-row .time { font: 500 30px var(--mono); text-align: right; }
+.r-hdr { display: grid; grid-template-columns: 420px 1fr 240px; gap: 40px; font: 600 17px var(--font); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.r-hdr span:last-child { text-align: right; }
+.r-foot { position: absolute; left: var(--pad); right: var(--pad); bottom: 130px; display: flex; gap: 60px; }
+.r-foot p { font: 400 28px/1.45 var(--font); }
+
+/* 10 DEMO */
+.x-img { position: absolute; left: var(--pad); top: 250px; width: 520px; height: 520px; }
+.x-side { position: absolute; left: 700px; right: var(--pad); top: 250px; }
+.x-true { font: 500 22px var(--font); color: var(--muted); letter-spacing: .12em; text-transform: uppercase; }
+.x-true b { display: block; font: 600 54px var(--font); color: var(--text); letter-spacing: 0; text-transform: none; margin-top: 8px; }
+.x-ans { display: grid; grid-template-columns: 300px 1fr 150px; gap: 24px; align-items: center; padding: 24px 0; border-bottom: 1px solid var(--line); }
+.x-ans .who { display: flex; gap: 14px; align-items: center; font: 600 28px var(--font); }
+.x-ans .what { font: 500 32px var(--font); }
+.x-ans .ok { font: 600 26px var(--font); text-align: right; }
+.x-strip { position: absolute; left: var(--pad); right: var(--pad); bottom: 110px; display: flex; gap: 9px; align-items: center; }
+.x-strip canvas { width: 46px; height: 46px; cursor: pointer; opacity: .5; border-radius: 4px; transition: opacity .2s; }
+.x-strip canvas.sel { opacity: 1; box-shadow: 0 0 0 3px var(--slide-bg), 0 0 0 6px var(--text); }
+.x-strip button { margin-left: auto; font: 600 20px var(--font); padding: 14px 26px; border-radius: 999px; border: 0; background: var(--text); color: #fff; cursor: pointer; }
+
+/* 11 SHIRT */
+.h-row { position: absolute; left: var(--pad); top: 250px; display: flex; gap: 22px; }
+.h-row canvas { width: 200px; height: 200px; }
+.h-row .lab { margin-top: 12px; font: 500 21px var(--font); }
+.h-stat { position: absolute; left: var(--pad); top: 600px; width: 900px; }
+.h-stat b { font: 600 140px/1 var(--font); color: var(--cnn); letter-spacing: -.03em; }
+.h-f1 { position: absolute; left: 1220px; right: var(--pad); top: 600px; }
+.h-f1 .prow { font-size: 24px; }
+
+/* 12 ETHICS & SOCIETY */
+.e-cols { position: absolute; left: var(--pad); right: var(--pad); top: 270px; display: grid; grid-template-columns: 1fr 1fr; gap: 90px; }
+.e-col h3 { font: 600 36px var(--font); padding-bottom: 18px; border-bottom: 3px solid var(--text); }
+.e-it { display: grid; grid-template-columns: 56px 1fr; padding: 26px 0; border-bottom: 1px solid var(--line); }
+.e-it .n { font: 600 28px var(--font); color: var(--muted); }
+.e-it b { display: block; font: 600 30px var(--font); margin-bottom: 6px; }
+.e-it span { font: 400 24px/1.45 var(--font); color: var(--muted); }
+
+/* 13 CONCLUSION */
+.z-main { position: absolute; left: var(--pad); top: 200px; width: 1400px; }
+.z-main h1 { font: 600 96px/1.05 var(--font); letter-spacing: -.02em; }
+.z-res { position: absolute; left: var(--pad); top: 560px; display: flex; gap: 28px; }
+.z-res > div { padding: 24px 32px; border-radius: 14px; background: color-mix(in srgb, var(--c) 10%, #fff); min-width: 300px; }
+.z-res .k { font: 600 20px var(--font); color: var(--c); letter-spacing: .1em; text-transform: uppercase; }
+.z-res .v { font: 600 64px var(--font); margin-top: 8px; }
+.z-q { position: absolute; left: var(--pad); right: var(--pad); bottom: 120px; display: flex; justify-content: space-between; align-items: flex-end; border-top: 2px solid var(--text); padding-top: 30px; }
+.z-q b { font: 600 72px var(--font); }
+
+/* ===========================================
+   PRESENTER CHROME: controls + notes + edit
+   =========================================== */
+.deck-controls { left: 22px; transform: none; display: flex; gap: 8px; align-items: center; transition: opacity .4s; }
+.deck-controls.idle { opacity: 0; }
+.deck-controls button, .deck-controls .count { font: 500 13px var(--font); background: #fff; color: var(--text); border: 1px solid #c9ccd3; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+.deck-controls .count { cursor: default; font-family: var(--mono); }
+.deck-controls button.on { background: var(--text); color: #fff; }
 html.static .deck-controls { display: none; }
+.notes-panel { position: fixed; left: 0; right: 0; bottom: 0; height: 30vh; z-index: 900; background: #fff; border-top: 1px solid #c9ccd3; color: var(--text); transform: translateY(100%); transition: transform .35s var(--ease); display: flex; flex-direction: column; font-family: var(--font); }
+.notes-panel.open { transform: none; }
+.notes-panel header { display: flex; justify-content: space-between; padding: 10px 24px; border-bottom: 1px solid var(--line); font: 600 13px var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.notes-body { padding: 14px 24px 24px; overflow: auto; font: 400 17px/1.55 var(--font); max-width: 1200px; }
+.notes-body ul { padding-left: 22px; } .notes-body li { margin-bottom: 6px; }
 .edit-hotzone { position: fixed; top: 0; left: 0; width: 80px; height: 80px; z-index: 10000; cursor: pointer; }
-.edit-toggle { position: fixed; top: 16px; left: 16px; z-index: 10001; opacity: 0; pointer-events: none; transition: opacity .3s; font: 500 13px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); padding: 8px 12px; cursor: pointer; }
+.edit-toggle { position: fixed; top: 16px; left: 16px; z-index: 10001; opacity: 0; pointer-events: none; transition: opacity .3s; font: 600 13px var(--font); background: #fff; color: var(--text); border: 1px solid #c9ccd3; border-radius: 6px; padding: 8px 12px; cursor: pointer; }
 .edit-toggle.show, .edit-toggle.active { opacity: 1; pointer-events: auto; }
-.edit-toggle.active { background: var(--ink); color: var(--paper); }
-body.editing [data-e] { outline: 1px dashed var(--ink-soft); outline-offset: 4px; cursor: text; }
+.edit-toggle.active { background: var(--text); color: #fff; }
+body.editing [data-e] { outline: 1px dashed var(--cnn); outline-offset: 4px; cursor: text; }
 </style>
 </head>
 <body>
@@ -326,397 +252,249 @@ body.editing [data-e] { outline: 1px dashed var(--ink-soft); outline-offset: 4px
 
 <!-- ============ 01 TITLE ============ -->
 <section class="slide" data-build="title">
-  <div class="title-sheet rv" id="titleSheet" style="--d:.1"></div>
-  <div class="kicker rv" style="position:absolute;left:80px;top:96px">CS432 — Artificial Intelligence</div>
-  <h1 class="h-hero rv" style="position:absolute;left:74px;top:190px;width:1080px;font-size:150px;--d:.15">Teaching a computer to <i>recognise clothes</i></h1>
-  <p class="callout rv" style="position:absolute;left:80px;top:690px;width:900px;--d:.35">Random Forest vs. SVM vs. a Convolutional Neural Network</p>
-  <div class="names">
-    <div class="who rv" style="--d:.55"><div class="kicker">Presented by</div><div class="n">Student name</div></div>
-    <div class="who rv" style="--d:.65"><div class="kicker">&nbsp;</div><div class="n">Student name</div></div>
+  <div class="t-left">
+    <div class="sec a" data-at="100">CS432 · Artificial Intelligence</div>
+    <h1 class="a" data-at="250">Teaching a computer to recognise clothes</h1>
+    <p class="lead muted a" data-at="450">Three AI methods compared on 70,000 clothing photos</p>
+    <div class="chips">
+      <span class="chip rf a" data-at="650">Random Forest</span>
+      <span class="chip svm a" data-at="750">SVM</span>
+      <span class="chip cnn a" data-at="850">Neural Network (CNN)</span>
+    </div>
   </div>
-  <aside class="notes">
-    <ul>
-      <li>Introduce yourselves (both names).</li>
-      <li>One line: <b>we built an AI that looks at a photo of a clothing item and says what it is</b>, and compared three different ways of doing it.</li>
-      <li>The images on the right are real images from our dataset. The highlighted sneaker will follow us through the whole presentation.</li>
-    </ul>
-  </aside>
+  <div class="t-names"><div class="a" data-at="1000">Student name</div><div class="a" data-at="1100">Student name</div></div>
+  <div class="t-grid" id="tGrid"></div>
+  <aside class="notes"><ul>
+    <li>Introduce both presenters.</li>
+    <li>One sentence: we taught a computer to look at a photo of a clothing item and say what it is, and compared three different methods.</li>
+    <li>The three colours stay the same for the whole talk: <b>green = Random Forest, orange = SVM, blue = CNN</b>.</li>
+  </ul></aside>
 </section>
 
-<!-- ============ 02 THE IDEA ============ -->
-<section class="slide" data-build="idea">
-  <div class="topbar rv"><h2 class="h">A shop uploads a photo. <i>The model names it.</i></h2><span class="mono">01 / The idea</span></div>
-  <div class="products" id="products"></div>
-  <aside class="notes">
-    <ul>
-      <li>Online shops add thousands of new products every day. Each one needs a <b>category</b> (dress, bag, sandal…) before customers can search or filter for it.</li>
-      <li>Our idea: let a model look at the product photo and <b>fill in the category automatically</b>.</li>
-      <li>These four are real test images. The labels and percentages are what our CNN actually answered.</li>
-    </ul>
-  </aside>
-</section>
-
-<!-- ============ 03 THE PROBLEM ============ -->
+<!-- ============ 02 PROBLEM ============ -->
 <section class="slide" data-build="problem">
-  <div class="kicker rv" style="position:absolute;left:80px;top:96px">02 / The problem</div>
-  <p class="h-chapter rv" style="position:absolute;left:80px;top:250px;width:1500px;font-size:100px;line-height:1.06;--d:.1">Can a model tell <i>ten kinds of clothing</i> apart from a tiny 28&nbsp;×&nbsp;28 photo?</p>
-  <p class="callout rv" style="position:absolute;left:80px;top:640px;width:1300px;--d:.35">And is deep learning worth its extra cost over classic machine learning?</p>
-  <div class="rv" style="position:absolute;left:80px;bottom:130px;display:flex;gap:16px;align-items:center;--d:.55">
-    <span class="kicker" style="margin-right:12px">Tagging by hand is</span>
-    <span class="tagchip ghost">slow</span><span class="tagchip ghost">costly</span><span class="tagchip ghost">inconsistent</span>
+  <div class="head"><div class="sec a" data-at="0">01 · The problem</div><h2 class="a" data-at="100">Which category is this product?</h2></div>
+  <div class="p-photo a" data-at="300"><canvas class="px photo" id="pPhoto"></canvas>
+    <div class="p-tag"><span class="muted">Category:</span><span class="p-q" id="pQ">?</span></div></div>
+  <div class="p-right">
+    <div class="p-row a" data-at="600"><span class="n">01</span><p class="lead">Online shops must put every new product photo into a category.</p></div>
+    <div class="p-row a" data-at="900"><span class="n">02</span><p class="lead">Doing it by hand is slow, expensive and inconsistent.</p></div>
+    <div class="p-goal a" data-at="1300"><div class="sec">Our goal</div><p>Build a model that looks at a clothing photo and predicts its category, then check whether deep learning beats classic machine learning.</p></div>
   </div>
-  <svg class="glitch rv" id="glitchProblem" style="right:80px;width:220px;--d:.2" viewBox="0 0 220 1080" preserveAspectRatio="none"></svg>
-  <aside class="notes">
-    <ul>
-      <li><b>Problem statement:</b> given a 28×28 grayscale image of a fashion product, predict which of 10 categories it belongs to.</li>
-      <li>Second question: does a deep learning model (CNN) beat classic ML (Random Forest, SVM), and <b>at what cost</b> in training time?</li>
-      <li>Manual tagging is slow and expensive, and two workers often label the same item differently.</li>
-    </ul>
-  </aside>
+  <aside class="notes"><ul>
+    <li><b>Problem statement:</b> given a 28×28 grayscale photo of a clothing item, predict which of 10 categories it belongs to.</li>
+    <li>Why it matters: shops need categories so customers can search and filter, and manual tagging is slow and inconsistent between workers.</li>
+    <li>Second question: is deep learning (CNN) better than classic ML (Random Forest, SVM), and at what cost?</li>
+  </ul></aside>
 </section>
 
-<!-- ============ 04 THE DATA ============ -->
+<!-- ============ 03 DATA ============ -->
 <section class="slide" data-build="data">
-  <div class="kicker rv" style="position:absolute;left:80px;top:96px">03 / The data</div>
-  <h2 class="h rv" style="position:absolute;left:80px;top:140px;width:1100px;--d:.05">70,000 real <i>product photos</i></h2>
-  <div class="stats">
-    <div class="stat divider rv" style="--d:.2"><span class="v">10</span><span class="body">clothing classes</span></div>
-    <div class="stat divider rv" style="--d:.3"><span class="v">6,000</span><span class="body">training photos per class: perfectly balanced</span></div>
-    <div class="stat divider rv" style="--d:.4"><span class="v">28×28</span><span class="body">grayscale pixels per photo</span></div>
-    <div class="rv" style="margin-top:34px;--d:.5"><span class="tagchip">Kaggle · Zalando Research</span>&nbsp; <span class="tagchip ghost">No people · no personal data</span></div>
+  <div class="head"><div class="sec a" data-at="0">02 · The data</div><h2 class="a" data-at="100">Fashion-MNIST: 70,000 product photos</h2></div>
+  <div class="d-stats">
+    <div class="d-stat a" data-at="300"><b>70,000</b><span class="lead">grayscale photos</span></div>
+    <div class="d-stat a" data-at="450"><b>10</b><span class="lead">classes, perfectly balanced</span></div>
+    <div class="d-stat a" data-at="600"><b>28 × 28</b><span class="lead">pixels per photo</span></div>
+    <div class="d-meta a" data-at="800">
+      <span>Source</span><span>Kaggle · Zalando Research · MIT licence</span>
+      <span>Privacy</span><span>Products only: no people, no personal data</span>
+      <span>Split</span><span>50,000 train · 10,000 validation · 10,000 test</span>
+    </div>
   </div>
-  <div class="cls-grid" id="clsGrid"></div>
-  <aside class="notes">
-    <ul>
-      <li><b>Fashion-MNIST</b>, published by Zalando Research. We downloaded it from <b>Kaggle</b> with the Kaggle command-line tool.</li>
-      <li>60,000 training + 10,000 test images; 10 classes, exactly 6,000 training images each, so accuracy is a fair metric.</li>
-      <li>Kaggle gives it as CSV: each row is <b>1 label + 784 pixel columns</b>.</li>
-      <li>Ethics of the data: product photos only, no people, MIT licence. No consent or privacy issue.</li>
-    </ul>
-  </aside>
+  <div class="d-grid" id="dGrid"></div>
+  <aside class="notes"><ul>
+    <li>Fashion-MNIST by Zalando Research, downloaded from <b>Kaggle</b>. Each row of the CSV is one label + 784 pixel values.</li>
+    <li>10 classes with exactly 7,000 images each, so plain accuracy is a fair measure.</li>
+    <li>Ethics of the data: product photos only, open MIT licence, no consent or privacy issues.</li>
+    <li><b>Split:</b> models learn from 50,000; 10,000 validation images are used to tune settings; the 10,000 test images are used once, at the very end.</li>
+  </ul></aside>
 </section>
 
-<!-- ============ 05 WHAT THE COMPUTER SEES ============ -->
-<section class="slide" data-build="see" data-enter="see">
-  <div class="topbar rv"><h2 class="h">What the computer <i>actually sees</i></h2><span class="mono">03 / The data</span></div>
-  <div class="see-img rvs" style="--d:.1"><canvas class="px photo" id="seeImg" width="28" height="28" style="width:700px;height:700px"></canvas><div class="see-win" id="seeWin"></div></div>
-  <div class="numgrid rv" id="numGrid" style="--d:.25"></div>
-  <div class="rv" style="position:absolute;left:900px;top:820px;width:940px;--d:.4">
-    <p class="callout">784 numbers, from 0 (black) to 255 (white)</p>
-    <p class="mono" style="margin-top:16px">Pre-processing → divide by 255 so every number is between 0 and 1</p>
+<!-- ============ 04 WHAT THE COMPUTER SEES ============ -->
+<section class="slide" data-build="see">
+  <div class="head"><div class="sec a" data-at="0">02 · The data</div><h2 class="a" data-at="100">What the computer actually sees</h2></div>
+  <div class="s-img a" data-at="250"><canvas class="px photo" id="sImg"></canvas><div class="s-win" id="sWin"></div></div>
+  <div class="s-grid a" id="sGrid" data-at="500"></div>
+  <div class="s-cap a" data-at="800"><p class="lead"><b>Every photo is 784 numbers</b>, from 0 (black) to 255 (white).</p><p class="lead muted" style="margin-top:10px">Before training, we scale them to between 0 and 1.</p></div>
+  <aside class="notes"><ul>
+    <li>A computer does not see a shoe. It sees a grid of brightness numbers.</li>
+    <li>The blue box moves over the sneaker; the grid on the right shows the real numbers inside it.</li>
+    <li>Pre-processing: checked for missing values, scaled every pixel to 0–1.</li>
+  </ul></aside>
+</section>
+
+<!-- ============ 05 THREE METHODS ============ -->
+<section class="slide" data-build="methods">
+  <div class="head"><div class="sec a" data-at="0">03 · The solution</div><h2 class="a" data-at="100">Three methods, one task</h2></div>
+  <div class="m-cards">
+    <div class="m-card rf a" data-at="300"><div class="ill" id="illRF"></div><div class="body"><h3>Random Forest</h3><p class="lead">Many decision trees ask yes/no questions about pixels, then vote.</p><p class="why">Why: fast and easy to explain. Our baseline.</p></div></div>
+    <div class="m-card svm a" data-at="500"><div class="ill" id="illSVM"></div><div class="body"><h3>Support Vector Machine</h3><p class="lead">Draws the widest possible boundary between categories.</p><p class="why">Why: one of the strongest classic methods.</p></div></div>
+    <div class="m-card cnn a" data-at="700"><div class="ill" id="illCNN"></div><div class="body"><h3>Neural Network (CNN)</h3><p class="lead">Layers of filters learn edges, then parts, then whole shapes.</p><p class="why">Why: designed for images.</p></div></div>
   </div>
-  <aside class="notes">
-    <ul>
-      <li>To a computer, an image is just a <b>table of numbers</b>: one brightness value per pixel.</li>
-      <li>The box moving over the sneaker shows which pixels the numbers on the right belong to.</li>
-      <li>Pre-processing: we checked for missing values and duplicates, then <b>scaled every pixel to 0–1</b> (helps the SVM and the CNN train).</li>
-    </ul>
-  </aside>
+  <aside class="notes"><ul>
+    <li>The course asks for at least two algorithms; we compare <b>three</b>, from simplest to most powerful.</li>
+    <li>Random Forest and SVM are classic machine learning (scikit-learn). The CNN is deep learning (TensorFlow/Keras), trained from scratch.</li>
+    <li>Next three slides: the same sneaker goes through each method.</li>
+  </ul></aside>
 </section>
 
-<!-- ============ 06 SPLIT ============ -->
-<section class="slide" data-build="split" data-enter="split">
-  <div class="topbar rv"><h2 class="h">One rule: <i>the test set stays locked</i></h2><span class="mono">04 / Preparing the data</span></div>
-  <div class="mono rv" style="position:absolute;left:80px;top:370px;--d:.1">Each block = 1,000 images</div>
-  <div class="cells" id="cells"></div>
-  <div class="split-labels">
-    <div class="rv" style="--d:.5"><span class="kicker">Train · 50,000</span><p class="row-h">The models learn from these</p></div>
-    <div class="rv" style="--d:.8"><span class="kicker">Validation · 10k</span><p class="row-h">Tune settings</p></div>
-    <div class="rv" style="--d:1.1"><span class="kicker">Test · 10k</span><p class="row-h">Final exam, used once</p></div>
+<!-- ============ 06 RANDOM FOREST ============ -->
+<section class="slide rf" data-build="rf">
+  <div class="head"><div class="sec a" data-at="0"><span class="dot bg-c"></span><span class="c">Method 1 · Random Forest</span></div><h2 class="a" data-at="100">200 trees ask questions, then vote</h2></div>
+  <div class="flow">
+    <div class="f-in a" data-at="300"><div class="pl">Input</div><canvas class="px photo" id="rfIn"></canvas></div>
+    <div class="f-arrow a fade" data-at="600">→</div>
+    <div class="f-model a" data-at="600"><div class="pl">How it decides</div>
+      <div class="stage-box"><svg class="tree" id="rfTrees" viewBox="0 0 928 400" width="100%" height="400"></svg></div>
+      <p class="f-cap" id="rfCap">&nbsp;</p></div>
+    <div class="f-arrow a fade" data-at="4900">→</div>
+    <div class="f-out a" data-at="4900"><div class="pl">Output</div>
+      <div class="prow"><span>Votes for Sneaker</span><span class="v" id="rfVotes">0</span><div class="bar"><i id="rfBar"></i></div></div>
+      <p class="big a" data-at="6000">Sneaker</p><p class="sub a" data-at="6000">The class with the most votes wins.</p></div>
   </div>
-  <div class="prep rv" style="--d:1.3"><span class="tagchip ghost">No missing values</span><span class="tagchip ghost">Pixels ÷ 255</span><span class="tagchip ghost">Stratified split</span><span class="tagchip ghost">Random seed 42</span></div>
-  <aside class="notes">
-    <ul>
-      <li>We split the 60,000 training images into <b>50,000 for training</b> and <b>10,000 for validation</b>. Stratified, so every class keeps the same share.</li>
-      <li>Validation is used to choose settings and to stop the CNN's training at the right time.</li>
-      <li>The <b>10,000 test images are never touched</b> until the very end. Each model is tested on them once, so the score is honest (no data leakage).</li>
-      <li>Fixed random seed 42 means anyone can reproduce our results.</li>
-    </ul>
-  </aside>
+  <aside class="notes"><ul>
+    <li>A decision tree classifies by asking <b>yes/no questions about pixels</b>. The questions shown are the real first questions one of our trees asks about this sneaker.</li>
+    <li>Each tree learned its own questions from a random part of the training data, so the trees make different mistakes.</li>
+    <li>All 200 trees vote. For this sneaker, all 200 say "Sneaker".</li>
+    <li>Tuned with 3-fold cross-validation: 200 trees, max depth 20. Click the middle panel to replay.</li>
+  </ul></aside>
 </section>
 
-<!-- ============ 07 THE SOLUTION ============ -->
-<section class="slide" data-build="solution">
-  <div class="kicker rv" style="position:absolute;left:80px;top:96px">05 / The solution</div>
-  <h2 class="h-chapter rv" style="position:absolute;left:76px;top:170px;width:1500px;--d:.05">Three ways to learn <i>the same task</i></h2>
-  <div class="trio">
-    <div class="rv" style="--d:.25"><span class="mono">01</span><p class="row-h">Random Forest</p><p class="body">200 decision trees ask questions about pixels, then vote.</p><p class="small why"><b>Why:</b> fast, simple, explainable. Our baseline.</p></div>
-    <div class="rv" style="--d:.4"><span class="mono">02</span><p class="row-h">Support Vector Machine</p><p class="body">Draws the widest possible gap between the classes.</p><p class="small why"><b>Why:</b> one of the strongest classic methods.</p></div>
-    <div class="rv" style="--d:.55"><span class="mono">03</span><p class="row-h">Convolutional Neural Network</p><p class="body">Learns to see edges, then parts, then whole shapes.</p><p class="small why"><b>Why:</b> designed for images.</p></div>
+<!-- ============ 07 SVM ============ -->
+<section class="slide svm" data-build="svm">
+  <div class="head"><div class="sec a" data-at="0"><span class="dot bg-c"></span><span class="c">Method 2 · Support Vector Machine</span></div><h2 class="a" data-at="100">Find which side of the boundary it falls on</h2></div>
+  <div class="flow">
+    <div class="f-in a" data-at="300"><div class="pl">Input</div><canvas class="px photo" id="svmIn"></canvas></div>
+    <div class="f-arrow a fade" data-at="600">→</div>
+    <div class="f-model a" data-at="600"><div class="pl">How it decides</div>
+      <div class="stage-box">
+        <div class="svm-comp a" data-at="900"><p class="muted" style="font:500 19px var(--font);margin-bottom:14px">784 pixels → 50 numbers</p><div id="svmComp"></div></div>
+        <canvas id="svmMap" width="620" height="440" style="position:absolute;right:0;top:0;width:620px;height:440px;border-radius:10px"></canvas>
+      </div>
+      <p class="f-cap" id="svmCap">&nbsp;</p></div>
+    <div class="f-arrow a fade" data-at="4600">→</div>
+    <div class="f-out a" data-at="4600"><div class="pl">Output</div>
+      <p class="big">Sneaker</p><p class="sub">It lands on the footwear side of the boundary, far from the gap.</p></div>
   </div>
-  <div class="tools rv" style="--d:.75"><span class="kicker" style="margin-right:10px">Built with</span><span class="tagchip ghost">Python</span><span class="tagchip ghost">scikit-learn</span><span class="tagchip ghost">TensorFlow / Keras</span><span class="tagchip ghost">Jupyter</span><span class="tagchip ghost">GitHub</span></div>
-  <aside class="notes">
-    <ul>
-      <li>The course asks for at least two algorithms. We used <b>three</b>, from simplest to most powerful.</li>
-      <li>Random Forest = baseline. SVM = best "classic" method. CNN = deep learning, built for images.</li>
-      <li>All in Python: scikit-learn for RF/SVM, TensorFlow/Keras for the CNN, Jupyter notebooks, version control on GitHub.</li>
-      <li>Next slides: how each one works, using the same sneaker.</li>
-    </ul>
-  </aside>
+  <aside class="notes"><ul>
+    <li>Step 1: compress the 784 pixels into 50 numbers with <b>PCA</b>, which keeps ~86% of the information and makes the SVM fast.</li>
+    <li>Step 2: every image becomes a point. Orange = footwear, grey = everything else (real test images, shown in 2D).</li>
+    <li>The SVM draws the boundary with the <b>widest gap</b> between the groups. Our sneaker lands clearly on the footwear side.</li>
+    <li>The real model uses curved (RBF) boundaries in 50 dimensions and separates all 10 classes. This 2D picture is a simplified view.</li>
+  </ul></aside>
 </section>
 
-<!-- ============ 08 RANDOM FOREST: ONE TREE ============ -->
-<section class="slide" data-build="tree">
-  <div class="topbar rv"><h2 class="h">One tree = <i>a chain of pixel questions</i></h2><span class="mono">06 / Random Forest</span></div>
-  <div class="tree-img rvs" id="treeImg" style="--d:.1"><canvas class="px photo" id="treeCanvas" width="28" height="28" style="width:640px;height:640px"></canvas></div>
-  <div class="qlist" id="qList"></div>
-  <aside class="notes">
-    <ul>
-      <li>A decision tree classifies by asking <b>yes/no questions about pixels</b>. These are the real first questions one of our trees asks about the sneaker.</li>
-      <li>Example: "Is the top empty?" Yes, so it is probably not a shirt, dress or coat.</li>
-      <li>The tree <b>learned which questions to ask</b> from the 50,000 training images: it picks the questions that best separate the classes.</li>
-      <li>We tuned it with 3-fold cross-validation: 200 trees, max depth 20.</li>
-    </ul>
-  </aside>
-</section>
-
-<!-- ============ 09 RANDOM FOREST: VOTES ============ -->
-<section class="slide" data-build="votes">
-  <div class="topbar rv"><h2 class="h">200 trees, <i>one vote each</i></h2><span class="mono">07 / Random Forest</span></div>
-  <div class="votes" id="votes"></div>
-  <aside class="notes">
-    <ul>
-      <li>One tree makes mistakes, so we train <b>200 different trees</b> (each on a random sample of data and pixels), and they vote.</li>
-      <li>Left: the sneaker. <b>All 200 trees agree.</b></li>
-      <li>Right: a real shirt from the test set. The forest is <b>split</b> between Coat, Shirt and Pullover, and the majority picks the wrong one. This is the forest's weakness: looking at single pixels, not shapes.</li>
-    </ul>
-  </aside>
-</section>
-
-<!-- ============ 10 SVM: COMPRESS ============ -->
-<section class="slide" data-build="pca">
-  <div class="topbar rv"><h2 class="h">SVM step 1: compress into <i>ingredients</i></h2><span class="mono">08 / Support Vector Machine</span></div>
-  <div class="ingr" id="ingr"></div>
-  <div class="pca-foot">
-    <div class="rv" style="--d:.9"><span class="kicker">Before</span><p class="v">784</p><p class="small">pixel values per image</p></div>
-    <div class="rv" style="--d:1"><span class="kicker">After PCA</span><p class="v">50</p><p class="small">ingredient amounts per image</p></div>
-    <div class="rv" style="--d:1.1"><span class="kicker">Information kept</span><p class="v" id="varKept">86%</p><p class="small">of the variation in the images</p></div>
+<!-- ============ 08 CNN ============ -->
+<section class="slide cnn" data-build="cnn">
+  <div class="head"><div class="sec a" data-at="0"><span class="dot bg-c"></span><span class="c">Method 3 · Neural Network (CNN)</span></div><h2 class="a" data-at="100">Layers learn edges, then parts, then the shape</h2></div>
+  <div class="flow">
+    <div class="f-in a" data-at="300"><div class="pl">Input</div><canvas class="px photo" id="cnnIn"></canvas></div>
+    <div class="f-arrow a fade" data-at="600">→</div>
+    <div class="f-model a" data-at="600"><div class="pl">How it decides</div>
+      <div class="stage-box" id="cnnBox"><svg class="wires" id="cnnWires" viewBox="0 0 868 460" width="868" height="460" style="position:absolute;left:0;top:0"></svg></div>
+      <p class="f-cap" id="cnnCap">&nbsp;</p></div>
+    <div class="f-arrow a fade" data-at="4300">→</div>
+    <div class="f-out a" data-at="4300"><div class="pl">Output</div><div id="cnnProbs"></div>
+      <p class="big a" data-at="5300">Sneaker</p></div>
   </div>
-  <aside class="notes">
-    <ul>
-      <li>An SVM gets slow with 784 inputs and 50,000 images, so we first use <b>PCA</b> (principal component analysis).</li>
-      <li>PCA finds common "ingredient" patterns. These are real ones: blue = add brightness here, dark = remove it. Every image is a <b>mix</b> of them.</li>
-      <li>The sneaker ≈ the amounts shown × each ingredient. 50 ingredients keep about 86% of the information.</li>
-    </ul>
-  </aside>
+  <aside class="notes"><ul>
+    <li>These are the <b>real activations</b> of our trained network for this sneaker.</li>
+    <li>Layer 1: small filters find edges and outlines. Layer 2: combines them into parts such as the sole and the toe.</li>
+    <li>The signal flows through the learned <b>weights</b> (the lines) into neurons that summarise the shape. The last layer gives one probability per class.</li>
+    <li>467,818 weights, all learned from the training images. Training stopped early once validation accuracy stopped improving, to avoid over-fitting.</li>
+  </ul></aside>
 </section>
 
-<!-- ============ 11 SVM: THE GAP ============ -->
-<section class="slide" data-build="svm" data-enter="svm">
-  <div class="topbar rv"><h2 class="h">SVM step 2: find <i>the widest gap</i></h2><span class="mono">09 / Support Vector Machine</span></div>
-  <canvas class="svm-canvas rv" id="svmCanvas" width="1100" height="720" style="--d:.1"></canvas>
-  <div class="svm-side">
-    <div class="legend rv" style="--d:.3"><span class="sw" style="background:var(--ink)"></span><span class="mono">Footwear</span></div>
-    <div class="legend rv" style="--d:.35"><span class="sw" style="outline:2px solid var(--ink);outline-offset:-2px"></span><span class="mono">Everything else</span></div>
-    <p class="callout rv" style="margin-top:40px;--d:.6">The SVM places the boundary where the gap between classes is <i>widest</i>.</p>
-    <p class="mono rv" style="margin-top:30px;line-height:1.6;--d:.8">Real model: curved (RBF) boundaries in 50 dimensions · <span id="nsv">14,896</span> support vectors</p>
-  </div>
-  <aside class="notes">
-    <ul>
-      <li>Each square is a real test image, placed by its first two "ingredients".</li>
-      <li>Footwear already sits apart from clothing. The SVM draws a boundary with the <b>widest possible margin</b> (the band). The images on the edge of the band are the "support vectors".</li>
-      <li>This drawing is a simple straight line in 2D. Our real SVM uses curved <b>RBF</b> boundaries in 50 dimensions, tuned with 3-fold cross-validation (C = 10).</li>
-      <li>Downside: to predict, it compares each new image with ~15,000 support vectors, so it is the slowest model at prediction time.</li>
-    </ul>
-  </aside>
+<!-- ============ 09 RESULTS ============ -->
+<section class="slide" data-build="results">
+  <div class="head"><div class="sec a" data-at="0">04 · Results</div><h2 class="a" data-at="100">Accuracy on 10,000 photos the models never saw</h2></div>
+  <div class="r-rows" id="rRows"><div class="r-hdr a" data-at="200"><span>Method</span><span>Test accuracy</span><span>Training time</span></div></div>
+  <div class="r-foot a" data-at="2200"><p><b>The CNN wins</b>: 3.6 points above the SVM.</p><p class="muted">But it took about 12× longer to train.</p></div>
+  <aside class="notes"><ul>
+    <li>Measured once on the 10,000 test images, after all tuning was done (tuning used 3-fold cross-validation and the validation set).</li>
+    <li>CNN 93.2%, SVM 89.6%, Random Forest 88.1%.</li>
+    <li>Trade-off: the CNN needs 85 seconds to train vs 7 seconds for the Random Forest, on a laptop CPU.</li>
+    <li>Validation and test scores were almost the same, so the models are not over-fitted.</li>
+  </ul></aside>
 </section>
 
-<!-- ============ 12 CNN: A FILTER ============ -->
-<section class="slide" data-build="conv" data-enter="conv">
-  <div class="topbar rv"><h2 class="h">CNN: a filter <i>slides over the photo</i></h2><span class="mono">10 / Neural Network</span></div>
-  <div class="conv">
-    <div class="conv-cell rv" style="--d:.1"><canvas class="px photo big" id="convIn" width="28" height="28"></canvas><div class="scanbox" id="scanbox"></div><p class="kicker conv-cap">The photo</p></div>
-    <div class="conv-cell rv" style="--d:.25"><div class="kgrid" id="kgrid"></div><p class="kicker conv-cap">One learned 3 × 3 filter</p><p class="small" style="margin-top:10px">9 numbers the network found by itself</p></div>
-    <div class="conv-cell rv" style="--d:.4"><canvas class="px map big" id="convOut" width="28" height="28"></canvas><p class="kicker conv-cap" id="convCap">What it lights up</p><p class="small" style="margin-top:10px">Bottom edges, like the underside of the sole</p></div>
-  </div>
-  <aside class="notes">
-    <ul>
-      <li>The core idea of a CNN: a small <b>3×3 filter slides across the image</b>. At each position it multiplies the 9 pixels by its 9 numbers and adds them up.</li>
-      <li>Where the pattern matches, the output is bright. This filter reacts to <b>bottom edges</b> (bright above, dark below), like the underside of the sole.</li>
-      <li>Nobody programmed these numbers. The network <b>learned 32 such filters</b> in its first layer during training.</li>
-      <li>This keeps the spatial layout that the RF and SVM throw away when they flatten the image.</li>
-    </ul>
-  </aside>
-</section>
-
-<!-- ============ 13 CNN: LAYER BY LAYER ============ -->
-<section class="slide" data-build="journey">
-  <div class="topbar rv"><h2 class="h">From pixels to a decision, <i>layer by layer</i></h2><span class="mono">11 / Neural Network</span></div>
-  <div class="journey" id="journey"></div>
-  <aside class="notes">
-    <ul>
-      <li>This is the real sneaker going through our trained network:</li>
-      <li><b>1 · Photo</b> 28×28.</li>
-      <li><b>2 · Layer 1</b>: 32 filters find edges and outlines (we show 6).</li>
-      <li><b>3 · Layer 2</b>: combines edges into parts like the sole, the toe and the top line. The image shrinks to 14×14.</li>
-      <li><b>4 · Pooling</b>: keeps the strongest signals, now 7×7: <i>where</i> the parts are.</li>
-      <li><b>5 · Fingerprint</b>: 128 numbers summarising the image.</li>
-      <li><b>6 · Decision</b>: one probability per class, and Sneaker wins.</li>
-      <li>467,818 learned weights in total. Dropout randomly switches neurons off during training to prevent memorising.</li>
-    </ul>
-  </aside>
-</section>
-
-<!-- ============ 14 TRAINING ============ -->
-<section class="slide" data-build="train">
-  <div class="topbar rv"><h2 class="h">Training, validation, <i>testing</i></h2><span class="mono">12 / Method</span></div>
-  <div class="steps3">
-    <div class="s rvx" style="--d:.15"><span class="mono lg">01</span><div><p class="row-h">Tune</p><p class="small">RF &amp; SVM: grid search, 3-fold cross-validation</p></div></div>
-    <div class="s rvx" style="--d:.3"><span class="mono lg">02</span><div><p class="row-h">Train</p><p class="small">CNN: Adam optimiser, stops when validation stops improving</p></div></div>
-    <div class="s rvx" style="--d:.45"><span class="mono lg">03</span><div><p class="row-h">Test once</p><p class="small">All three models on the 10,000 locked images</p></div></div>
-  </div>
-  <div class="chart-y rv" id="chartY" style="--d:.2"></div>
-  <div class="chart" id="chart"></div>
-  <div class="chart-note rv" style="--d:1.2"><span class="kicker">Validation accuracy per epoch</span><span class="mono" id="bestNote"></span></div>
-  <aside class="notes">
-    <ul>
-      <li><b>Random Forest and SVM:</b> we tried several settings with GridSearchCV using 3-fold cross-validation, then retrained the best one on all 50,000 images.</li>
-      <li><b>CNN:</b> trained in passes over the data called epochs. Each bar is the accuracy on the validation set after one epoch.</li>
-      <li><b>Early stopping:</b> when validation loss stopped improving for 3 epochs, training stopped and the best weights were restored. This prevents over-fitting.</li>
-      <li>Then, and only then, every model was tested once on the 10,000 test images.</li>
-    </ul>
-  </aside>
-</section>
-
-<!-- ============ 15 RESULTS ============ -->
-<section class="slide" data-build="results" data-enter="results">
-  <div class="topbar rv"><h2 class="h">The CNN wins, <i>at a price</i></h2><span class="mono">13 / Results</span></div>
-  <div class="res" id="res"></div>
-  <aside class="notes">
-    <ul>
-      <li>Accuracy on the 10,000 test images that no model had seen.</li>
-      <li>CNN <b>93.2%</b>: 3.6 points above the SVM and 5.1 above the Random Forest.</li>
-      <li>The price: the CNN took about <b>12× longer to train</b> (85 s vs 7 s, on a laptop CPU).</li>
-      <li>The SVM trains fast but is the slowest at predicting (it compares against ~15,000 support vectors).</li>
-      <li>Validation and test scores were almost identical, so the models are not over-fitted.</li>
-    </ul>
-  </aside>
-</section>
-
-<!-- ============ 16 LIVE OUTPUT ============ -->
+<!-- ============ 10 LIVE PREDICTIONS ============ -->
 <section class="slide" data-build="demo">
-  <div class="topbar rv"><h2 class="h">What the output <i>looks like</i></h2><span class="mono">14 / Results</span></div>
-  <canvas class="px photo demo-img rvs" id="demoImg" width="28" height="28" style="--d:.1"></canvas>
-  <div class="demo-side rv" style="--d:.2">
-    <p class="kicker" style="margin-bottom:22px">CNN — top 3 guesses</p>
-    <div id="demoProbs"></div>
-    <div class="others" id="demoOthers"></div>
+  <div class="head"><div class="sec a" data-at="0">04 · Results</div><h2 class="a" data-at="100">Real predictions</h2></div>
+  <canvas class="px photo x-img a" id="xImg" data-at="250"></canvas>
+  <div class="x-side a" data-at="400">
+    <p class="x-true">True category <b id="xTrue"></b></p>
+    <div style="margin-top:30px" id="xAns"></div>
   </div>
-  <div class="strip rv" id="strip" style="--d:.35"></div>
-  <aside class="notes">
-    <ul>
-      <li>These are <b>real test images</b> and the real answers from our three models. <b>Click any thumbnail</b> (or "Next") to switch.</li>
-      <li>Thumbnails with a mark underneath are ones the CNN got wrong. Open one to show a mistake live.</li>
-      <li>The output is a probability for each class: the model also says <b>how sure</b> it is. Low confidence could be sent to a human to check.</li>
-    </ul>
-  </aside>
+  <div class="x-strip a" id="xStrip" data-at="600"></div>
+  <aside class="notes"><ul>
+    <li>Real test images with the real answers of all three models. <b>Click any thumbnail</b> or "Next".</li>
+    <li>Thumbnails with an orange underline are ones the CNN got wrong, so you can show a mistake live.</li>
+    <li>The CNN also tells us how sure it is. Unsure predictions could be sent to a person to check.</li>
+  </ul></aside>
 </section>
 
-<!-- ============ 17 WHERE IT FAILS ============ -->
+<!-- ============ 11 HARDEST CASE ============ -->
 <section class="slide" data-build="shirt">
-  <div class="topbar rv"><h2 class="h">The hardest class: <i>Shirt</i></h2><span class="mono">15 / Results</span></div>
-  <div class="shirts" id="shirts"></div>
-  <div class="shirt-stat rv" style="--d:.5"><p class="v" id="shirtN">140</p><p class="callout">real shirts that the CNN called a <i>T-shirt</i></p></div>
-  <div class="f1" id="f1"></div>
-  <aside class="notes">
-    <ul>
-      <li>All five are real <b>shirts</b> that the CNN labelled <b>T-shirt</b>. At 28×28 the collar and buttons almost disappear.</li>
-      <li>Right: F1-score per class (a balance of precision and recall). Shirt is the lowest for <b>all three models</b>.</li>
-      <li>Some of these images are ambiguous even for humans, so part of the error is label noise in the dataset.</li>
-    </ul>
-  </aside>
+  <div class="head"><div class="sec a" data-at="0">04 · Results</div><h2 class="a" data-at="100">The hardest case: Shirt vs. T-shirt</h2></div>
+  <div class="h-row" id="hRow"></div>
+  <div class="h-stat a" data-at="900"><b id="hN">140</b><p class="lead">of 1,000 shirts were called "T-shirt" by the CNN</p></div>
+  <div class="h-f1 a" data-at="1100" id="hF1"><p class="pl">Shirt score (F1) per method</p></div>
+  <aside class="notes"><ul>
+    <li>All five photos are labelled <b>Shirt</b> in the dataset, but the CNN said T-shirt. At 28×28 pixels, collars and buttons almost vanish.</li>
+    <li>Shirt is the weakest class for all three methods, and the CNN still handles it best.</li>
+    <li>Some of these are ambiguous even for people (label noise).</li>
+  </ul></aside>
 </section>
 
-<!-- ============ 18 ETHICS ============ -->
+<!-- ============ 12 ETHICS & SOCIETY ============ -->
 <section class="slide" data-build="ethics">
-  <div class="topbar rv"><h2 class="h">Ethical <i>considerations</i></h2><span class="mono">16 / Ethics</span></div>
-  <div class="quad">
-    <div class="it rv" style="--d:.15"><span class="mono lg">01</span><div><p class="row-h">Data &amp; consent</p><p class="small">Product photos only. No people, MIT licence.</p></div></div>
-    <div class="it rv" style="--d:.3"><span class="mono lg">02</span><div><p class="row-h">Bias in the categories</p><p class="small">A thobe or an abaya has no class. It gets forced into a wrong one.</p></div></div>
-    <div class="it rv" style="--d:.45"><span class="mono lg">03</span><div><p class="row-h">Accountability</p><p class="small">The model can be confidently wrong. Unsure cases → a human checks.</p></div></div>
-    <div class="it rv" style="--d:.6"><span class="mono lg">04</span><div><p class="row-h">Energy cost</p><p class="small">12× the training compute for +3.6 points of accuracy.</p></div></div>
-  </div>
-  <aside class="notes">
-    <ul>
-      <li><b>Data:</b> no personal data and an open licence. A real shop using customer photos would need consent and must remove faces and metadata.</li>
-      <li><b>Bias:</b> the 10 classes reflect one Western retailer's catalogue. Clothing from other cultures has no category, so the model would always be wrong for it. We would need to test on diverse products before deploying.</li>
-      <li><b>Accountability:</b> sellers must be able to correct a wrong label, and low-confidence predictions should go to a person.</li>
-      <li><b>Energy:</b> bigger models cost more compute. At web scale that is real electricity, so the gain should justify it.</li>
-    </ul>
-  </aside>
-</section>
-
-<!-- ============ 19 SOCIETY ============ -->
-<section class="slide" data-build="society">
-  <div class="topbar rv"><h2 class="h">Effects on <i>society</i></h2><span class="mono">17 / Social implications</span></div>
-  <div class="two">
-    <div>
-      <div class="col-h rv" style="--d:.1"><span class="callout">Who gains</span><span class="mono">+</span></div>
-      <div class="li rv" style="--d:.2"><span class="mono">01</span><p class="row-h">Small sellers list products faster and cheaper</p></div>
-      <div class="li rv" style="--d:.3"><span class="mono">02</span><p class="row-h">Shoppers find what they search for</p></div>
-      <div class="li rv" style="--d:.4"><span class="mono">03</span><p class="row-h">Screen readers can describe products</p></div>
+  <div class="head"><div class="sec a" data-at="0">05 · Responsibility</div><h2 class="a" data-at="100">Ethics and effects on society</h2></div>
+  <div class="e-cols">
+    <div class="e-col">
+      <h3 class="a" data-at="250">Ethical considerations</h3>
+      <div class="e-it a" data-at="400"><span class="n">1</span><div><b>No personal data</b><span>Product photos only, under an open licence.</span></div></div>
+      <div class="e-it a" data-at="550"><span class="n">2</span><div><b>Bias in the categories</b><span>A thobe or an abaya has no class, so it gets a wrong label.</span></div></div>
+      <div class="e-it a" data-at="700"><span class="n">3</span><div><b>Keep a human in the loop</b><span>The model can be confidently wrong.</span></div></div>
     </div>
-    <div>
-      <div class="col-h rv" style="--d:.15"><span class="callout">Who is affected</span><span class="mono">−</span></div>
-      <div class="li rv" style="--d:.25"><span class="mono">01</span><p class="row-h">Manual tagging jobs shrink</p></div>
-      <div class="li rv" style="--d:.35"><span class="mono">02</span><p class="row-h">Workers need reskilling, e.g. reviewing AI decisions</p></div>
-      <div class="li rv" style="--d:.45"><span class="mono">03</span><p class="row-h">Wrong labels decide whose products get seen</p></div>
+    <div class="e-col">
+      <h3 class="a" data-at="350">Effects on society</h3>
+      <div class="e-it a" data-at="500"><span class="n">+</span><div><b>Small sellers save time</b><span>Listing products becomes faster and cheaper.</span></div></div>
+      <div class="e-it a" data-at="650"><span class="n">+</span><div><b>Easier shopping</b><span>Better search and accessibility tools.</span></div></div>
+      <div class="e-it a" data-at="800"><span class="n">−</span><div><b>Fewer tagging jobs</b><span>Workers need retraining, e.g. as AI reviewers.</span></div></div>
     </div>
   </div>
-  <aside class="notes">
-    <ul>
-      <li>Positive: automation lowers the cost of selling online, which helps <b>small sellers</b> most, and improves search and accessibility.</li>
-      <li>Negative: fewer data-entry jobs. A fair transition means retraining people, for example as reviewers of uncertain AI decisions.</li>
-      <li>Classification feeds search and recommendations, so errors or bias can decide which sellers get visibility.</li>
-      <li>Responsible use: keep a human in the loop, monitor accuracy per product type, and be transparent with sellers.</li>
-    </ul>
-  </aside>
+  <aside class="notes"><ul>
+    <li><b>Data:</b> no people, open licence. A real shop using customer photos would need consent.</li>
+    <li><b>Bias:</b> the 10 classes come from one Western retailer. Clothing from other cultures has no category, so it must be tested on diverse products first.</li>
+    <li><b>Accountability:</b> low-confidence predictions should go to a person, and sellers must be able to fix wrong labels.</li>
+    <li><b>Society:</b> cheaper selling helps small businesses most, but manual tagging jobs shrink, so retraining matters. Wrong labels can also decide whose products get seen.</li>
+  </ul></aside>
 </section>
 
-<!-- ============ 20 CONCLUSION ============ -->
-<section class="slide" data-build="concl">
-  <div class="kicker rv" style="position:absolute;left:80px;top:96px">18 / Conclusion</div>
-  <h2 class="h-hero concl rv" style="--d:.1">Seeing <i>shapes</i> beats counting pixels.</h2>
-  <div class="take">
-    <div class="t rvx" style="--d:.4"><span class="mono lg">01</span><p class="row-h">CNN 93.2% &nbsp;›&nbsp; SVM 89.6% &nbsp;›&nbsp; Random Forest 88.1%</p></div>
-    <div class="t rvx" style="--d:.55"><span class="mono lg">02</span><p class="row-h">Shirt vs. T-shirt is still the hardest call</p></div>
-    <div class="t rvx" style="--d:.7"><span class="mono lg">03</span><p class="row-h">Next: data augmentation, colour photos, transfer learning</p></div>
+<!-- ============ 13 CONCLUSION ============ -->
+<section class="slide" data-build="end">
+  <div class="z-main"><div class="sec a" data-at="0">06 · Conclusion</div><h1 class="a" data-at="150" style="margin-top:20px">Seeing shapes beats counting pixels.</h1></div>
+  <div class="z-res">
+    <div class="rf a" data-at="500"><div class="k">Random Forest</div><div class="v">88.1%</div></div>
+    <div class="svm a" data-at="650"><div class="k">SVM</div><div class="v">89.6%</div></div>
+    <div class="cnn a" data-at="800"><div class="k">CNN</div><div class="v">93.2%</div></div>
   </div>
-  <svg class="glitch rv" id="glitchConcl" style="right:80px;width:300px;--d:.2" viewBox="0 0 300 1080" preserveAspectRatio="none"></svg>
-  <aside class="notes">
-    <ul>
-      <li>Main lesson: models that use the <b>spatial structure</b> of an image (the CNN) do better than models that treat pixels as an unordered list.</li>
-      <li>Classic models are still useful when compute is limited: the RF trains in 7 seconds.</li>
-      <li>Future work: augmentation (flips/shifts), real colour product photos, and transfer learning from a pre-trained network.</li>
-    </ul>
-  </aside>
-</section>
-
-<!-- ============ 21 THANK YOU ============ -->
-<section class="slide" data-build="close">
-  <svg class="glitch rv" id="glitchClose" style="left:80px;width:360px;--d:.1" viewBox="0 0 360 1080" preserveAspectRatio="none"></svg>
-  <div class="close">
-    <div class="kicker rv" style="--d:.1">Thank you</div>
-    <h2 class="h-hero rv" style="margin-top:30px;--d:.2">Questions?</h2>
-    <p class="mono lg rv" style="margin-top:60px;--d:.4">github.com/Bassam-bulaihi/fashion-mnist-classification</p>
-    <p class="small rv" style="margin-top:18px;--d:.5">Code, notebooks, report and this presentation</p>
-  </div>
-  <div class="qr rv" id="qrClose" style="right:80px;bottom:120px;width:110px;height:110px;--d:.6"></div>
-  <aside class="notes">
-    <ul>
-      <li>Thank the audience; invite questions.</li>
-      <li>Likely questions: <i>Why not a pre-trained model?</i> (we wanted to build from scratch, and it runs on a CPU). <i>Why PCA before the SVM?</i> (speed: 784 → 50 inputs). <i>How did you avoid over-fitting?</i> (validation set, early stopping, dropout, test set used once).</li>
-    </ul>
-  </aside>
+  <div class="z-q a" data-at="1100"><b>Questions?</b><span class="mono muted" style="font-size:24px">github.com/Bassam-bulaihi/fashion-mnist-classification</span></div>
+  <aside class="notes"><ul>
+    <li>The CNN uses the <b>spatial layout</b> of the image (edges → parts → shape), which is why it beats methods that treat pixels as an unordered list.</li>
+    <li>Classic methods are still useful when computing power is limited.</li>
+    <li>Future work: data augmentation, colour photos, transfer learning from a pre-trained network.</li>
+    <li>Code, notebooks and report are on GitHub. Invite questions.</li>
+  </ul></aside>
 </section>
 
 </main>
 </div>
 
-<!-- Presenter chrome (outside the 16:9 stage) -->
 <div class="deck-controls" id="controls">
   <button id="prevBtn" aria-label="Previous slide">‹</button>
-  <span class="count" id="count">01 / 21</span>
+  <span class="count" id="count">01 / 13</span>
   <button id="nextBtn" aria-label="Next slide">›</button>
   <button id="notesBtn" title="Show / hide speaker notes (N)">Show notes</button>
 </div>
@@ -730,430 +508,303 @@ body.editing [data-e] { outline: 1px dashed var(--ink-soft); outline-offset: 4px
 <script src="assets/data.js"></script>
 <script>
 /* ===========================================
-   DATA + DRAWING HELPERS
-   All visuals are drawn from assets/data.js (real model outputs).
+   DATA + HELPERS (all visuals come from assets/data.js — real model outputs)
    =========================================== */
-const D = window.DECK_DATA;
-const C = D.classes;
-const INK = [31, 43, 224], PAPER = [240, 235, 222], PHOTO = [16, 17, 20], BONE = [238, 233, 221];
-const pct = (p, d = 1) => p >= 1 - 0.5 * Math.pow(10, -d - 2) ? '>' + (100 - Math.pow(10, -d)).toFixed(d) + '%' : (p * 100).toFixed(d) + '%';
-const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
-
-/* Draw a 28×28 (or n×n) array onto a canvas.
-   mode 'photo' = real look (light garment on black), 'ink' = cobalt on paper. */
-function drawPx(cv, arr, mode = 'photo', n = Math.round(Math.sqrt(arr.length))) {
-  cv.width = n; cv.height = n;
-  const ctx = cv.getContext('2d'), im = ctx.createImageData(n, n);
-  const lo = mode === 'photo' ? PHOTO : PAPER, hi = mode === 'photo' ? BONE : INK;
-  arr.forEach((v, i) => { const t = Math.max(0, Math.min(1, v / 255));
-    for (let k = 0; k < 3; k++) im.data[i * 4 + k] = lo[k] + t * (hi[k] - lo[k]); im.data[i * 4 + 3] = 255; });
-  ctx.putImageData(im, 0, 0);
-}
-/* Diverging map for PCA ingredients: +  → cobalt, − → deep navy, 0 → paper */
-function drawDiv(cv, arr) {
-  const n = 28; cv.width = cv.height = n;
-  const ctx = cv.getContext('2d'), im = ctx.createImageData(n, n), NEG = [12, 14, 60];
-  arr.forEach((v, i) => { const t = Math.min(1, Math.abs(v) / 100), hi = v >= 0 ? INK : NEG;
-    for (let k = 0; k < 3; k++) im.data[i * 4 + k] = PAPER[k] + t * (hi[k] - PAPER[k]); im.data[i * 4 + 3] = 255; });
-  ctx.putImageData(im, 0, 0);
-}
-const canvasFor = (arr, mode, cls = '') => { const cv = el('canvas', 'px ' + (mode === 'photo' ? 'photo ' : 'map ') + cls); drawPx(cv, arr, mode); return cv; };
-
-/* Pixel-glitch column: stair-stepped blocks of vertical scanlines */
-function glitch(svg, w, seed = 3) {
-  let h = '', y = 0, s = seed;
-  const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
-  while (y < 1080) {
-    const bh = 30 + Math.floor(rnd() * 90), bw = Math.floor(w * (0.25 + rnd() * 0.75));
-    for (let x = w - bw; x < w; x += 7) h += `<rect x="${x}" y="${y}" width="2.2" height="${bh}" fill="#1F2BE0"/>`;
-    y += bh + (rnd() < .3 ? 14 : 0);
-  }
-  svg.innerHTML = h;
-}
-function qr(div, seed = 5) { let s = seed; for (let i = 0; i < 64; i++) { s = (s * 9301 + 49297) % 233280; const sp = el('span'); if (s / 233280 > .5 || [0,1,8,9,6,7,14,15,48,49,56,57].includes(i)) sp.className = 'on'; div.appendChild(sp); } }
-
-/* ===========================================
-   SLIDE BUILDERS — run once at start
-   =========================================== */
-const builders = {
-  title() {
-    const sheet = document.getElementById('titleSheet');
-    for (let r = 0; r < 5; r++) for (let k = 0; k < 4; k++) {
-      const hero = r === 2 && k === 2;
-      const cv = canvasFor(hero ? D.hero.img : D.samples[(r * 5 + k * 3) % 10][(r + k) % 6], 'photo', hero ? 'hot' : '');
-      sheet.appendChild(cv);
-    }
-  },
-  idea() {
-    const wrap = document.getElementById('products'), seen = new Set(), pick = [];
-    for (const g of D.gallery) if (g.cnn[0][0] === g.true && g.cnn[0][1] > .9 && !seen.has(g.true) && g.true !== 7) { seen.add(g.true); pick.push(g); if (pick.length === 4) break; }
-    pick.forEach((g, i) => {
-      const card = el('div', 'product');
-      const cv = canvasFor(g.img, 'photo', 'rvs'); cv.style.setProperty('--d', .15 + i * .15); card.appendChild(cv);
-      const tl = el('div', 'tagline rv'); tl.style.setProperty('--d', .55 + i * .15);
-      tl.innerHTML = `<span class="tagchip">${C[g.true]}</span><span class="mono lg">${pct(g.cnn[0][1])}</span>`;
-      card.appendChild(tl); wrap.appendChild(card);
-    });
-  },
-  problem() { glitch(document.getElementById('glitchProblem'), 220, 11); },
-  data() {
-    const g = document.getElementById('clsGrid');
-    C.forEach((name, c) => {
-      const lab = el('div', 'mono rv', name); lab.style.setProperty('--d', .1 + c * .05); g.appendChild(lab);
-      D.samples[c].forEach((img, j) => { const cv = canvasFor(img, 'photo', 'rvs'); cv.style.setProperty('--d', .15 + c * .05 + j * .03); g.appendChild(cv); });
-    });
-  },
-  see() {
-    drawPx(document.getElementById('seeImg'), D.hero.img, 'photo');
-    const g = document.getElementById('numGrid'); for (let i = 0; i < 64; i++) g.appendChild(el('div'));
-  },
-  split() {
-    const c = document.getElementById('cells');
-    for (let i = 0; i < 70; i++) c.appendChild(el('span', i < 50 ? 'tr' : i < 60 ? 'va' : 'te'));
-  },
-  tree() {
-    drawPx(document.getElementById('treeCanvas'), D.hero.img, 'photo');
-    const img = document.getElementById('treeImg'), list = document.getElementById('qList'), s = 640 / 28;
-    const where = (r, c) => (r < 9 ? 'top' : r < 19 ? 'middle' : 'bottom') + (c < 9 ? '-left' : c < 19 ? '' : '-right');
-    D.rf.tree_path.forEach((q, i) => {
-      const m = el('div', 'tree-mark rvs', `<b>${i + 1}</b>`);
-      m.style.left = (q.col * s - 0) + 'px'; m.style.top = (q.row * s - 0) + 'px'; m.style.width = m.style.height = s + 'px';
-      m.style.setProperty('--d', .5 + i * .35); img.appendChild(m);
-      const empty = q.le;
-      const row = el('div', 'q rvx', `<span class="mono lg">0${i + 1}</span><p class="row-h">Is the <i>${where(q.row, q.col)}</i> empty?</p><span class="ans">${empty ? 'Yes' : 'No'} · ${q.val}</span>`);
-      row.style.setProperty('--d', .5 + i * .35); list.appendChild(row);
-    });
-    const v = el('div', 'verdict rv', `<span class="kicker">…more questions → this tree says</span><span class="tagchip">${C[7]}</span>`);
-    v.style.setProperty('--d', .5 + D.rf.tree_path.length * .35); list.appendChild(v);
-  },
-  votes() {
-    const wrap = document.getElementById('votes');
-    const kase = (img, votes, title, verdict, d0) => {
-      const box = el('div', 'vcase');
-      const cv = canvasFor(img, 'photo', 'rvs'); cv.style.setProperty('--d', d0); box.appendChild(cv);
-      const bars = el('div');
-      votes.map((v, k) => [v, k]).filter(([v]) => v > 0).sort((a, b) => b[0] - a[0]).forEach(([v, k], j) => {
-        const r = el('div', 'vbar rv', `<span class="mono">${C[k]}</span><div class="track"><div class="fill grow" style="width:${v / 2}%;--d:${d0 + .3 + j * .1}"></div></div><span class="mono">${v}</span>`);
-        r.style.setProperty('--d', d0 + .2 + j * .08); bars.appendChild(r);
-      });
-      box.appendChild(bars);
-      const f = el('div', 'vfoot rv', `<span class="callout">${title}</span><span class="tagchip ${verdict.ok ? '' : 'ghost'}">${verdict.text}</span>`);
-      f.style.setProperty('--d', d0 + 1); box.appendChild(f);
-      wrap.appendChild(box);
-    };
-    kase(D.hero.img, D.rf.hero_votes, 'Unanimous', { ok: true, text: 'Sneaker ✓' }, .1);
-    const top = D.rf.amb_votes.indexOf(Math.max(...D.rf.amb_votes));
-    kase(D.rf.amb_img, D.rf.amb_votes, '<i>Split vote</i>', { ok: false, text: `Says ${C[top]} · was ${C[D.rf.amb_true]} ✗` }, .5);
-  },
-  pca() {
-    const w = document.getElementById('ingr');
-    const t0 = el('div', 'term rvs'); t0.style.setProperty('--d', .1);
-    t0.appendChild(el('span', 'kicker', 'Sneaker')); t0.appendChild(canvasFor(D.hero.img, 'photo')); t0.appendChild(el('span', 'coef', '&nbsp;')); w.appendChild(t0);
-    w.appendChild(Object.assign(el('span', 'op rv', '≈'), { style: '--d:.2' }));
-    D.svm.pca_imgs.slice(0, 5).forEach((p, i) => {
-      if (i) w.appendChild(Object.assign(el('span', 'op rv', '+'), { style: `--d:${.3 + i * .12}` }));
-      const t = el('div', 'term rvs'); t.style.setProperty('--d', .3 + i * .12);
-      const cv = el('canvas', 'px map'); drawDiv(cv, p); t.appendChild(cv);
-      t.appendChild(el('span', 'coef', `${D.svm.hero_coefs[i] >= 0 ? '+' : '−'}${Math.abs(D.svm.hero_coefs[i]).toFixed(1)} ×`)); t.insertBefore(el('span', 'kicker', `Ingredient ${i + 1}`), t.firstChild);
-      w.appendChild(t);
-    });
-    w.appendChild(Object.assign(el('span', 'op rv', '…'), { style: '--d:.95' }));
-    document.getElementById('varKept').textContent = Math.round(D.svm.var50 * 100) + '%';
-  },
-  svm() { document.getElementById('nsv').textContent = D.svm.n_sv.toLocaleString('en-US'); },
-  conv() {
-    drawPx(document.getElementById('convIn'), D.hero.img, 'photo');
-    const k = D.walk.conv1_kernels[0], g = document.getElementById('kgrid'), mx = Math.max(...k.map(Math.abs));
-    k.forEach(v => { const d = el('div', '', (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2)); const t = Math.abs(v) / mx;
-      d.style.background = v >= 0 ? `rgba(31,43,224,${t * .85})` : `rgba(12,14,60,${t * .85})`; d.style.color = t > .45 ? '#F0EBDE' : '#1F2BE0';
-      d.style.outline = '1px solid rgba(31,43,224,.18)'; g.appendChild(d); });
-  },
-  journey() {
-    const j = document.getElementById('journey'), W = D.walk;
-    const col = (n, title, mono, vis, d) => { const c = el('div', 'jcol rv'); c.style.setProperty('--d', d);
-      c.innerHTML = `<div class="step">${n}</div>`; const v = el('div', 'jvis'); v.appendChild(vis); c.appendChild(v);
-      c.appendChild(el('p', 'row-h', title)); c.appendChild(el('p', 'mono', mono)); j.appendChild(c); };
-    const maps = (arr, cols, size) => { const g = el('div', 'jmaps'); g.style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
-      arr.forEach(m => { const cv = canvasFor(m, 'ink'); cv.style.width = cv.style.height = size + 'px'; g.appendChild(cv); }); return g; };
-    const inp = canvasFor(D.hero.img, 'photo'); inp.style.width = inp.style.height = '240px';
-    col('01 · PHOTO', 'The sneaker', '28 × 28 pixels', inp, .1);
-    col('02 · LAYER 1', 'Edges &amp; <i>outlines</i>', '32 filters · 28 × 28', maps(W.conv1, 2, 142), .35);
-    col('03 · LAYER 2', 'Parts: <i>sole, toe, top line</i>', '64 filters · 14 × 14', maps(W.conv2, 2, 142), .6);
-    col('04 · POOLING', 'Where the <i>parts</i> are', '64 maps · 7 × 7', maps(W.pool2, 2, 100), .85);
-    const fp = el('div', 'fprint'); const mx = Math.max(...W.dense);
-    W.dense.forEach(v => { const s = el('span'); s.style.width = (v / mx * 100) + '%'; fp.appendChild(s); });
-    col('05', 'Finger&shy;print', '128 numbers', fp, 1.1);
-    const pr = el('div', 'probs'); pr.style.width = '100%';
-    W.probs.map((p, k) => [p, k]).sort((a, b) => b[0] - a[0]).forEach(([p, k]) => {
-      pr.appendChild(el('div', 'pr', `<span class="mono">${C[k]}</span><div class="track"><div class="fill grow" style="width:${Math.max(p * 100, .4)}%;--d:1.6"></div></div><span class="mono">${p > .9999 ? '>99.99%' : pct(p, 2)}</span>`)); });
-    col('06 · DECISION', '<i>Sneaker</i>', 'one probability per class', pr, 1.35);
-  },
-  train() {
-    const H = D.history, lo = .86, hi = .93, cells = 28, chart = document.getElementById('chart');
-    let best = 0; H.forEach((h, i) => { if (h.val_loss < H[best].val_loss) best = i; });
-    H.forEach((h, i) => {
-      const col = el('div', 'col growy' + (i === best ? ' best' : '')); col.style.setProperty('--d', .4 + i * .05);
-      const on = Math.round((h.val_acc - lo) / (hi - lo) * cells);
-      for (let c = 0; c < cells; c++) col.appendChild(el('span', c < on ? 'on' : ''));
-      col.appendChild(el('span', 'lab', i + 1)); chart.appendChild(col);
-    });
-    document.getElementById('chartY').innerHTML = `<span>93%</span><span>89.5%</span><span>86%</span>`;
-    document.getElementById('bestNote').textContent = `Early stop at epoch ${H.length} · kept epoch ${best + 1}`;
-  },
-  results() {
-    const r = document.getElementById('res'), R = D.results;
-    R.forEach((m, i) => {
-      const win = m['Test accuracy'] === Math.max(...R.map(x => x['Test accuracy']));
-      const c = el('div', 'rcol rv' + (win ? ' win' : '')); c.style.setProperty('--d', .15 + i * .15);
-      const on = Math.round((m['Test accuracy'] - .75) / .25 * 25);
-      c.innerHTML = `<span class="kicker">${m.Model.replace(' (PCA-50 + RBF)', '')}</span>
-        <p class="big"><span class="cnt" data-to="${(m['Test accuracy'] * 100).toFixed(1)}">0</span><small>%</small></p>
-        <span class="mono">test accuracy</span>
-        <div class="pbar">${Array.from({ length: 25 }, (_, k) => `<span class="${k < on ? 'on' : ''}"></span>`).join('')}</div>
-        <div class="kv"><span class="small">Training time</span><span class="mono lg">${m['Train time (s)'].toFixed(0)} s</span></div>
-        <div class="kv"><span class="small">Predict 10,000 images</span><span class="mono lg">${m['Inference on 10k (s)'].toFixed(1)} s</span></div>
-        <div class="kv"><span class="small">Macro F1</span><span class="mono lg">${m['Macro F1'].toFixed(3)}</span></div>`;
-      r.appendChild(c);
-    });
-  },
-  demo() {
-    const strip = document.getElementById('strip');
-    D.gallery.forEach((g, i) => { const cv = canvasFor(g.img, 'photo', g.cnn[0][0] !== g.true ? 'bad' : ''); cv.onclick = () => showDemo(i); strip.appendChild(cv); });
-    const b = el('button', 'nextbtn', 'Next ›'); b.onclick = () => showDemo((demoIdx + 1) % D.gallery.length); strip.appendChild(b);
-    showDemo(0);
-  },
-  shirt() {
-    const s = document.getElementById('shirts');
-    D.shirt_conf.forEach((x, i) => { const w = el('div', 'rvs'); w.style.setProperty('--d', .1 + i * .1);
-      w.appendChild(canvasFor(x.img, 'photo')); w.appendChild(el('p', 'mono', `→ T-shirt ${pct(x.p, 0)}`)); s.appendChild(w); });
-    document.getElementById('shirtN').textContent = D.confusion[6][0];
-    const f = document.getElementById('f1'); f.appendChild(el('p', 'kicker rv', 'F1-score per class · CNN'));
-    f.lastChild.style.marginBottom = '22px';
-    D.f1.CNN.map((v, k) => [v, k]).sort((a, b) => b[0] - a[0]).forEach(([v, k], j) => {
-      const r = el('div', 'r rv' + (k === 6 ? ' hl' : ''), `<span class="mono">${C[k]}</span><div class="track"><div class="fill grow" style="width:${v * 100}%;--d:${.4 + j * .05}"></div></div><span class="mono">${v.toFixed(2)}</span>`);
-      r.style.setProperty('--d', .3 + j * .05); f.appendChild(r);
-    });
-  },
-  concl() { glitch(document.getElementById('glitchConcl'), 300, 23); },
-  close() { glitch(document.getElementById('glitchClose'), 360, 7); qr(document.getElementById('qrClose')); },
-};
-
-/* Live demo state */
-let demoIdx = 0;
-function showDemo(i) {
-  demoIdx = i; const g = D.gallery[i];
-  drawPx(document.getElementById('demoImg'), g.img, 'photo');
-  document.getElementById('demoProbs').innerHTML = g.cnn.map(([k, p]) =>
-    `<div class="pr"><span class="row-h">${C[k]}</span><div class="track"><div class="fill" style="width:${p * 100}%"></div></div><span class="mono lg">${pct(p)}</span></div>`).join('');
-  const mark = k => k === g.true ? '✓' : '✗';
-  document.getElementById('demoOthers').innerHTML =
-    `<div><span class="kicker">True label</span><p class="row-h">${C[g.true]}</p></div>
-     <div><span class="kicker">Random Forest</span><p class="row-h">${C[g.rf]} ${mark(g.rf)}</p></div>
-     <div><span class="kicker">SVM</span><p class="row-h">${C[g.svm]} ${mark(g.svm)}</p></div>`;
-  document.querySelectorAll('#strip canvas').forEach((c, j) => c.classList.toggle('sel', j === i));
-}
-
-/* ===========================================
-   SLIDE ENTER HOOKS — JS animations; each returns a cleanup function
-   =========================================== */
+const D = window.DECK_DATA, C = D.classes;
+const COL = { rf: '#1F9D63', svm: '#E8742A', cnn: '#2F6BDB' };
 const STATIC = location.search.includes('static');
 if (STATIC) document.documentElement.classList.add('static');
-const reduced = STATIC || matchMedia('(prefers-reduced-motion: reduce)').matches;
-const enter = {
-  see() {   // a window travels over the sneaker; the number grid shows those pixels
-    const img = D.hero.img, win = document.getElementById('seeWin'), cells = [...document.querySelectorAll('#numGrid div')], s = 700 / 28;
-    const spots = [[11, 4], [13, 12], [9, 18], [17, 9], [14, 20]]; let n = 0;
-    const show = () => { const [r0, c0] = spots[n++ % spots.length];
-      win.style.left = c0 * s + 'px'; win.style.top = r0 * s + 'px'; win.style.width = win.style.height = 8 * s + 'px';
-      cells.forEach((d, i) => { const v = img[(r0 + Math.floor(i / 8)) * 28 + c0 + (i % 8)];
-        d.textContent = v; d.style.background = `rgba(31,43,224,${v / 255 * .9})`; d.style.color = v > 120 ? '#F0EBDE' : '#1F2BE0'; }); };
-    show(); const t = reduced ? 0 : setInterval(show, 1800); return () => clearInterval(t);
+const REDUCED = STATIC || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const pct = (p, d = 1) => p >= 1 - 0.5 * Math.pow(10, -d - 2) ? '>' + (100 - Math.pow(10, -d)).toFixed(d) + '%' : (p * 100).toFixed(d) + '%';
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+
+/* Real photo: grayscale exactly as in the dataset. Feature map: white → method colour. */
+function drawPx(cv, arr, tint) {
+  const n = Math.round(Math.sqrt(arr.length)); cv.width = cv.height = n;
+  const ctx = cv.getContext('2d'), im = ctx.createImageData(n, n), c = tint ? hex(tint) : null;
+  const mx = tint ? Math.max(1e-6, ...arr) : 255;
+  arr.forEach((v, i) => { const t = tint ? Math.sqrt(Math.max(0, v) / mx) : v / 255;
+    for (let k = 0; k < 3; k++) im.data[i * 4 + k] = c ? 255 + t * (c[k] - 255) : 14 + t * (238 - 14);
+    im.data[i * 4 + 3] = 255; });
+  ctx.putImageData(im, 0, 0); return cv;
+}
+const photo = arr => drawPx(el('canvas', 'px photo'), arr);
+
+/* ===========================================
+   SLIDE BUILDERS (run once)
+   =========================================== */
+const B = {
+  title() { const g = $('tGrid'); let n = 0;
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) { const hot = r === 1 && k === 2;
+      const cv = photo(hot ? D.hero.img : D.samples[(r * 4 + k * 3) % 10][(r + 2 * k) % 6]); cv.className += ' a pop' + (hot ? ' hot' : '');
+      cv.dataset.at = 150 + n++ * 40; g.appendChild(cv); } },
+  problem() { const g = D.gallery.find(x => x.true === 3 && x.cnn[0][0] === 3) || D.gallery.find(x => x.cnn[0][0] === x.true);
+    drawPx($('pPhoto'), g.img); $('pQ').dataset.label = C[g.true]; },
+  data() { const g = $('dGrid'); C.forEach((name, c) => { const l = el('div', 'lab a', name); l.dataset.at = 250 + c * 60; g.appendChild(l);
+    D.samples[c].forEach((img, j) => { const cv = photo(img); cv.className += ' a pop'; cv.dataset.at = 280 + c * 60 + j * 25; g.appendChild(cv); }); }); },
+  see() { drawPx($('sImg'), D.hero.img); for (let i = 0; i < 64; i++) $('sGrid').appendChild(el('div')); },
+  methods() {
+    // Random Forest: three small trees, each with a highlighted path
+    const tree = (x, col) => { let s = ''; const lv = [[[x + 70, 40]], [[x + 35, 105], [x + 105, 105]], [[x + 15, 170], [x + 55, 170], [x + 85, 170], [x + 125, 170]]];
+      lv.slice(1).forEach((row, l) => row.forEach((p, i) => { const par = lv[l][Math.floor(i / 2)]; s += `<line x1="${par[0]}" y1="${par[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${col}" stroke-width="3" opacity=".55"/>`; }));
+      lv.flat().forEach((p, i) => s += `<circle cx="${p[0]}" cy="${p[1]}" r="${i < 3 ? 12 : 9}" fill="${i === 0 || i === 2 || i === 5 ? col : '#fff'}" stroke="${col}" stroke-width="3"/>`); return s; };
+    $('illRF').innerHTML = `<svg viewBox="0 0 440 220" width="400">${tree(10, COL.rf)}${tree(150, COL.rf)}${tree(290, COL.rf)}<text x="220" y="212" text-anchor="middle" font-family="IBM Plex Sans" font-size="18" fill="#6A7180">all trees vote</text></svg>`;
+    // SVM: two groups separated by the widest gap
+    let s = '<svg viewBox="0 0 440 220" width="400"><polygon points="150,0 250,0 330,220 230,220" fill="#E8742A" opacity=".12"/><line x1="200" y1="0" x2="280" y2="220" stroke="#E8742A" stroke-width="4"/><line x1="150" y1="0" x2="230" y2="220" stroke="#E8742A" stroke-width="2" stroke-dasharray="7 6"/><line x1="250" y1="0" x2="330" y2="220" stroke="#E8742A" stroke-width="2" stroke-dasharray="7 6"/>';
+    [[60, 50], [95, 90], [50, 130], [120, 150], [85, 185], [140, 40], [30, 90], [160, 110]].forEach(([x, y]) => s += `<circle cx="${x}" cy="${y}" r="10" fill="#E8742A"/>`);
+    [[320, 40], [360, 80], [300, 110], [390, 140], [350, 180], [410, 60], [330, 150], [280, 60]].forEach(([x, y]) => s += `<circle cx="${x + 10}" cy="${y}" r="10" fill="#fff" stroke="#8C93A1" stroke-width="3"/>`);
+    $('illSVM').innerHTML = s + '</svg>';
+    // CNN: the real sneaker, its real feature maps shrinking, then neurons
+    const box = el('div'); box.style.cssText = 'display:flex;align-items:center;gap:18px';
+    const add = (arr, size) => { const cv = drawPx(el('canvas', 'px'), arr, COL.cnn); cv.style.cssText = `width:${size}px;height:${size}px;border-radius:4px;box-shadow:0 0 0 1px rgba(47,107,219,.3)`; box.appendChild(cv); };
+    const hp = photo(D.hero.img); hp.style.cssText = 'width:110px;height:110px'; box.appendChild(hp);
+    add(D.walk.conv1[0], 86); add(D.walk.conv2[1], 64); add(D.walk.pool2[0], 44);
+    const nn = el('div'); nn.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+    for (let i = 0; i < 5; i++) nn.appendChild(el('span')).style.cssText = `width:18px;height:18px;border-radius:50%;border:3px solid #2F6BDB;background:${i === 2 ? '#2F6BDB' : '#fff'}`;
+    box.appendChild(nn); $('illCNN').appendChild(box);
   },
-  split() {
-    const cells = [...document.querySelectorAll('#cells span')];
-    if (reduced) { cells.forEach(c => c.classList.add('on')); return () => {}; }
-    cells.forEach(c => c.classList.remove('on'));
-    const ts = cells.map((c, i) => setTimeout(() => c.classList.add('on'), 200 + i * 22 + (i >= 50 ? 250 : 0) + (i >= 60 ? 250 : 0)));
-    return () => ts.forEach(clearTimeout);
+  rf() {
+    drawPx($('rfIn'), D.hero.img);
+    // three trees, depth 3; tree 1 follows the REAL path of our first tree on this sneaker
+    const paths = [D.rf.tree_path.slice(0, 3).map(q => q.le ? 0 : 1), [1, 0, 1], [0, 1, 1]];
+    let s = '';
+    paths.forEach((path, t) => {
+      const x0 = t * 316, W = 280, pos = (l, i) => [x0 + (i + .5) * W / 2 ** l, 60 + l * 92];
+      let idx = 0; const onNodes = [[0, 0]];
+      path.forEach((b, l) => { idx = idx * 2 + b; onNodes.push([l + 1, idx]); });
+      for (let l = 1; l <= 3; l++) for (let i = 0; i < 2 ** l; i++) { const [x, y] = pos(l, i), [px, py] = pos(l - 1, i >> 1);
+        const on = onNodes.findIndex(n => n[0] === l && n[1] === i);
+        s += `<line x1="${px}" y1="${py}" x2="${x}" y2="${y}" ${on > 0 ? `data-t="${t}" data-s="${on}"` : ''}/>`; }
+      for (let l = 0; l <= 3; l++) for (let i = 0; i < 2 ** l; i++) { const [x, y] = pos(l, i), on = onNodes.findIndex(n => n[0] === l && n[1] === i);
+        s += `<circle cx="${x}" cy="${y}" r="${l === 3 ? 11 : 15}" ${on >= 0 ? `data-t="${t}" data-s="${on}"` : ''}/>`; }
+      const [lx, ly] = pos(3, idx);
+      s += `<g class="vote" data-t="${t}" data-s="4"><rect x="${lx - 58}" y="${ly + 22}" width="116" height="36" rx="18" fill="#1F9D63"/><text x="${lx}" y="${ly + 46}" text-anchor="middle" style="fill:#fff;font-weight:600">Sneaker</text></g>`;
+      s += `<text x="${x0 + W / 2}" y="20" text-anchor="middle">Tree ${t + 1}</text>`;
+    });
+    $('rfTrees').innerHTML = s;
   },
-  svm() {   // points appear, then the real linear max-margin boundary is drawn
-    const cv = document.getElementById('svmCanvas'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height, P = 40;
-    const X = x => P + x * (W - 2 * P), Y = y => H - P - y * (H - 2 * P), foot = k => k === 5 || k === 7 || k === 9;
-    const pts = D.svm.points; let raf, start = performance.now();
-    const { w, b } = D.svm.line, nrm = Math.hypot(w[0], w[1]);
-    const lineAt = off => { const pts2 = []; for (const x of [0, 1]) pts2.push([x, (-(b - off) - w[0] * x) / w[1]]); return pts2; };
-    const labels = [['Footwear', [5, 7, 9]], ['Trousers', [1]], ['Bags', [8]], ['Tops', [0, 2, 4, 6]]];
-    const frame = now => {
-      const t = reduced ? 9 : (now - start) / 1000; ctx.clearRect(0, 0, W, H);
-      const shown = Math.min(pts.length, Math.floor(t / 1.2 * pts.length));
-      for (let i = 0; i < shown; i++) { const [x, y, k] = pts[i];
-        if (foot(k)) { ctx.fillStyle = 'rgba(31,43,224,.85)'; ctx.fillRect(X(x) - 4, Y(y) - 4, 8, 8); }
-        else { ctx.strokeStyle = 'rgba(31,43,224,.45)'; ctx.lineWidth = 1.2; ctx.strokeRect(X(x) - 4, Y(y) - 4, 8, 8); } }
-      const lp = Math.max(0, Math.min(1, (t - 1.4) / 1));
-      if (lp > 0) {
-        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, P + lp * (W - 2 * P), H); ctx.clip();
-        const [a1, a2] = lineAt(1), [b1, b2] = lineAt(-1);
-        ctx.fillStyle = 'rgba(31,43,224,.08)'; ctx.beginPath(); ctx.moveTo(X(a1[0]), Y(a1[1])); ctx.lineTo(X(a2[0]), Y(a2[1])); ctx.lineTo(X(b2[0]), Y(b2[1])); ctx.lineTo(X(b1[0]), Y(b1[1])); ctx.fill();
-        ctx.setLineDash([10, 8]); ctx.strokeStyle = '#1F2BE0'; ctx.lineWidth = 2;
-        [lineAt(1), lineAt(-1)].forEach(([p, q]) => { ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(X(q[0]), Y(q[1])); ctx.stroke(); });
-        ctx.setLineDash([]); ctx.lineWidth = 4; const [p, q] = lineAt(0); ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(X(q[0]), Y(q[1])); ctx.stroke();
-        ctx.restore();
-      }
-      if (t > 2.6) { ctx.font = '500 22px "DM Mono"'; ctx.fillStyle = '#1F2BE0';
-        labels.forEach(([name, ks]) => { const g = pts.filter(p => ks.includes(p[2])); const mx = g.reduce((s, p) => s + p[0], 0) / g.length, my = g.reduce((s, p) => s + p[1], 0) / g.length;
-          const tw = ctx.measureText(name.toUpperCase()).width; ctx.fillStyle = 'rgba(240,235,222,.92)'; ctx.fillRect(X(mx) - 8, Y(my) - 24, tw + 16, 34);
-          ctx.fillStyle = '#1F2BE0'; ctx.fillText(name.toUpperCase(), X(mx), Y(my)); }); }
-      if (t < 3) raf = requestAnimationFrame(frame);
-    };
-    frame(performance.now()); return () => cancelAnimationFrame(raf);
+  svm() {
+    drawPx($('svmIn'), D.hero.img);
+    const c = D.svm.hero_coefs, mx = Math.max(...c.map(Math.abs));
+    $('svmComp').innerHTML = c.map(v => `<div class="row"><div class="bar"><i data-w="${Math.abs(v) / mx * 100}"></i></div><span class="v">${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}</span></div>`).join('') +
+      '<p class="muted" style="font:400 19px var(--font);margin-top:6px">… 44 more</p>';
   },
-  conv() {   // 3×3 box scans the photo; the output map paints in step by step
-    const img = D.hero.img.map(v => v / 255), k = D.walk.conv1_kernels[0], b = D.walk.conv1_bias[0];
-    const out = new Array(784).fill(0);
-    for (let r = 0; r < 28; r++) for (let c = 0; c < 28; c++) { let s = b;
-      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const rr = r + i, cc = c + j; if (rr >= 0 && rr < 28 && cc >= 0 && cc < 28) s += img[rr * 28 + cc] * k[(i + 1) * 3 + (j + 1)]; }
-      out[r * 28 + c] = Math.max(0, s); }
-    const bg = Math.max(0, b), mx = Math.max(...out), scaled = out.map(v => Math.max(0, v - bg) / (mx - bg) * 255);
-    const cv = document.getElementById('convOut'), ctx = cv.getContext('2d'), box = document.getElementById('scanbox'), s = 560 / 28;
-    ctx.fillStyle = '#F0EBDE'; ctx.fillRect(0, 0, 28, 28);
-    let i = 0; const speed = reduced ? 784 : 6;
-    const tick = () => {
-      for (let n = 0; n < speed && i < 784; n++, i++) { const t = scaled[i] / 255;
-        ctx.fillStyle = `rgb(${PAPER.map((p, q) => Math.round(p + t * (INK[q] - p))).join(',')})`; ctx.fillRect(i % 28, Math.floor(i / 28), 1, 1); }
-      const r = Math.floor(Math.min(i, 783) / 28), c = Math.min(i, 783) % 28;
-      box.style.left = (c - 1) * s + 'px'; box.style.top = (r - 1) * s + 'px'; box.style.width = box.style.height = 3 * s + 'px';
-      box.style.opacity = i >= 784 ? 0 : 1;
-    };
-    const t = setInterval(() => { tick(); if (i >= 784) clearInterval(t); }, 16); tick();
-    return () => clearInterval(t);
+  cnn() {
+    drawPx($('cnnIn'), D.hero.img);
+    const box = $('cnnBox'), W = D.walk;
+    const A = [0, 1, 2, 3].map(i => ({ arr: W.conv1[i], x: 30 + (i % 2) * 120, y: 70 + Math.floor(i / 2) * 120, s: 108 }));
+    const Bm = [0, 1, 2, 3].map(i => ({ arr: W.conv2[i], x: 360 + (i % 2) * 92, y: 110 + Math.floor(i / 2) * 92, s: 82 }));
+    const top = W.dense.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 8).map(x => x[0]), dmx = top[0] || 1;
+    const N = top.map((v, i) => ({ v: v / dmx, x: 720, y: 20 + i * 50 }));
+    let w = '';
+    A.forEach(a => w += `<line x1="0" y1="190" x2="${a.x}" y2="${a.y + a.s / 2}" data-g="0"/>`);
+    A.forEach(a => Bm.forEach(b => w += `<line x1="${a.x + a.s}" y1="${a.y + a.s / 2}" x2="${b.x}" y2="${b.y + b.s / 2}" data-g="1"/>`));
+    Bm.forEach(b => N.forEach(n => w += `<line x1="${b.x + b.s}" y1="${b.y + b.s / 2}" x2="${n.x}" y2="${n.y + 15}" data-g="2"/>`));
+    N.forEach(n => w += `<line x1="${n.x + 30}" y1="${n.y + 15}" x2="868" y2="190" data-g="3"/>`);
+    $('cnnWires').innerHTML = w;
+    const map = (m, g) => { const cv = drawPx(el('canvas', 'px cnn-map a fade'), m.arr, COL.cnn); Object.assign(cv.style, { left: m.x + 'px', top: m.y + 'px', width: m.s + 'px', height: m.s + 'px' }); cv.dataset.g = g; box.appendChild(cv); };
+    A.forEach(m => map(m, 'A')); Bm.forEach(m => map(m, 'B'));
+    N.forEach(n => { const d = el('div', 'neuron a fade'); Object.assign(d.style, { left: n.x + 'px', top: n.y + 'px' }); d.dataset.g = 'N'; d.dataset.v = n.v; box.appendChild(d); });
+    [['L1', 'Layer 1 · edges', 30, 230], ['L2', 'Layer 2 · parts', 360, 184], ['Ln', 'Neurons · shape', 640, 190]].forEach(([g, t, x, w2]) => { const l = el('div', 'clab a fade', t); Object.assign(l.style, { left: x + 'px', top: '420px', width: w2 + 'px' }); l.dataset.g = g; box.appendChild(l); });
+    $('cnnProbs').innerHTML = W.probs.map((p, k) => [p, k]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([p, k]) =>
+      `<div class="prow"><span>${C[k]}</span><span class="v">${pct(p, 2)}</span><div class="bar"><i data-w="${Math.max(p * 100, .5)}"></i></div></div>`).join('');
   },
-  results() {   // count-up on the accuracy numbers
-    const els = [...document.querySelectorAll('#res .cnt')]; let raf, st = performance.now();
-    const f = now => { const p = reduced ? 1 : Math.min(1, Math.max(0, now - st - 300) / 1400), e = 1 - Math.pow(1 - Math.max(0, p), 3);
-      els.forEach(x => x.textContent = (x.dataset.to * e).toFixed(1)); if (p < 1) raf = requestAnimationFrame(f); };
-    f(performance.now()); return () => cancelAnimationFrame(raf);
+  results() {
+    const R = D.results, key = ['rf', 'svm', 'cnn'], nice = ['Random Forest', 'SVM', 'Neural Network (CNN)'];
+    R.forEach((m, i) => { const row = el('div', 'r-row a ' + key[i]); row.dataset.at = 300 + i * 200;
+      row.innerHTML = `<span class="name"><span class="dot bg-c"></span>${nice[i]}</span><div class="bar"><i data-w="${(m['Test accuracy'] - .8) / .2 * 100}"></i><span class="acc" data-to="${(m['Test accuracy'] * 100).toFixed(1)}">0%</span></div><span class="time">${m['Train time (s)'].toFixed(0)} s</span>`;
+      $('rRows').appendChild(row); });
+  },
+  demo() { const s = $('xStrip');
+    D.gallery.forEach((g, i) => { const cv = photo(g.img); if (g.cnn[0][0] !== g.true) cv.style.boxShadow = 'inset 0 -6px 0 #E8742A'; cv.onclick = () => showDemo(i); s.appendChild(cv); });
+    const b = el('button', '', 'Next ›'); b.onclick = () => showDemo((demoIdx + 1) % D.gallery.length); s.appendChild(b); showDemo(0); },
+  shirt() {
+    D.shirt_conf.forEach((x, i) => { const w = el('div', 'a pop'); w.dataset.at = 250 + i * 120; w.appendChild(photo(x.img));
+      w.appendChild(el('p', 'lab', `CNN: T-shirt <span class="muted">${pct(x.p, 0)}</span>`)); $('hRow').appendChild(w); });
+    $('hN').textContent = D.confusion[6][0];
+    [['rf', 'Random Forest', 'Random Forest'], ['svm', 'SVM', 'SVM (PCA-50 + RBF)'], ['cnn', 'CNN', 'CNN']].forEach(([k, name, col]) => {
+      const v = D.f1[col][6]; $('hF1').insertAdjacentHTML('beforeend', `<div class="prow ${k}"><span class="c">${name}</span><span class="v">${v.toFixed(2)}</span><div class="bar"><i data-w="${v * 100}"></i></div></div>`); });
   },
 };
 
+let demoIdx = 0;
+function showDemo(i) {
+  demoIdx = i; const g = D.gallery[i]; drawPx($('xImg'), g.img); $('xTrue').textContent = C[g.true];
+  const ok = k => k === g.true ? '<span style="color:#1F9D63">✓ correct</span>' : '<span style="color:#C0392B">✗ wrong</span>';
+  $('xAns').innerHTML = [['rf', 'Random Forest', g.rf, ''], ['svm', 'SVM', g.svm, ''], ['cnn', 'CNN', g.cnn[0][0], ` <span class="muted" style="font-size:24px">${pct(g.cnn[0][1])} sure</span>`]]
+    .map(([k, n, p, extra]) => `<div class="x-ans ${k}"><span class="who"><span class="dot bg-c"></span><span class="c">${n}</span></span><span class="what">${C[p]}${extra}</span><span class="ok">${ok(p)}</span></div>`).join('');
+  document.querySelectorAll('#xStrip canvas').forEach((c, j) => c.classList.toggle('sel', j === i));
+}
+
 /* ===========================================
-   PRESENTATION CONTROLLER — navigation, stage scaling, notes
-   Keys: ← → Space PgUp PgDn Home End · N notes · E edit
+   TIMELINES — every step has an explicit time (ms) so the order is fixed.
+   In ?static mode everything jumps straight to the final state.
+   =========================================== */
+function scheduler() {
+  const ts = []; const at = (ms, fn) => { if (STATIC) fn(); else ts.push(setTimeout(fn, ms)); };
+  return { at, stop: () => ts.forEach(clearTimeout) };
+}
+const growBars = root => root.querySelectorAll('.bar i[data-w]').forEach(i => i.style.width = i.dataset.w + '%');
+const resetBars = root => root.querySelectorAll('.bar i[data-w]').forEach(i => i.style.width = '0');
+
+const enter = {
+  problem(S) { const q = $('pQ'); q.classList.remove('on'); q.textContent = '?'; S.at(2300, () => { q.classList.add('on'); q.textContent = q.dataset.label; }); },
+  see() {
+    const img = D.hero.img, win = $('sWin'), cells = [...$('sGrid').children], s = 640 / 28, spots = [[11, 4], [13, 12], [9, 18], [16, 8]]; let n = 0, iv;
+    const show = () => { const [r0, c0] = spots[n++ % spots.length];
+      Object.assign(win.style, { left: c0 * s + 'px', top: r0 * s + 'px', width: 8 * s + 'px', height: 8 * s + 'px' });
+      cells.forEach((d, i) => { const v = img[(r0 + Math.floor(i / 8)) * 28 + c0 + (i % 8)]; d.textContent = v;
+        d.style.background = `rgb(${v},${v},${v})`; d.style.color = v > 120 ? '#18202E' : '#fff'; }); };
+    show(); if (!REDUCED) iv = setInterval(show, 2200); return () => clearInterval(iv);
+  },
+  rf(S) {
+    const svg = $('rfTrees'), cap = $('rfCap'), Q = D.rf.tree_path;
+    svg.querySelectorAll('.on').forEach(e => e.classList.remove('on')); $('rfBar').style.width = '0'; $('rfVotes').textContent = '0'; cap.innerHTML = '&nbsp;';
+    const where = (r, c) => (r < 9 ? 'top' : r < 19 ? 'middle' : 'bottom') + (c < 9 ? '-left' : c < 19 ? '' : '-right');
+    for (let t = 0; t < 3; t++) for (let st = 0; st <= 4; st++)
+      S.at(900 + t * 1250 + st * 250, () => { svg.querySelectorAll(`[data-t="${t}"][data-s="${st}"]`).forEach(e => e.classList.add('on'));
+        if (t === 0 && st < 3) cap.innerHTML = `Question ${st + 1}: <b>Is the ${where(Q[st].row, Q[st].col)} of the image empty?</b> → ${Q[st].le ? 'Yes' : 'No'}`; });
+    S.at(900 + 3 * 1250, () => cap.innerHTML = '…and <b>197 more trees</b> vote the same way.');
+    S.at(5100, () => { $('rfBar').style.width = '100%'; const t0 = performance.now();
+      const f = () => { const p = Math.min(1, (performance.now() - t0) / 900); $('rfVotes').textContent = Math.round(p * 200) + ' / 200'; if (p < 1) requestAnimationFrame(f); };
+      if (STATIC) $('rfVotes').textContent = '200 / 200'; else f(); });
+  },
+  svm(S) {
+    const cv = $('svmMap'), ctx = cv.getContext('2d'), Wd = cv.width, H = cv.height, P = 24, cap = $('svmCap');
+    const X = x => P + x * (Wd - 2 * P), Y = y => H - P - y * (H - 2 * P), foot = k => k === 5 || k === 7 || k === 9;
+    const { w, b } = D.svm.line, pts = D.svm.points, [hx, hy] = D.svm.hero_xy;
+    const lineAt = off => [0, 1].map(x => [x, (off - b - w[0] * x) / w[1]]);
+    const phase = { pts: 0, line: 0, hero: 0 }; let raf;
+    resetBars($('svmComp')); cap.innerHTML = '&nbsp;';
+    const seg = ([p, q]) => { ctx.beginPath(); ctx.moveTo(X(p[0]), Y(p[1])); ctx.lineTo(X(q[0]), Y(q[1])); ctx.stroke(); };
+    const draw = () => {
+      ctx.clearRect(0, 0, Wd, H); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, Wd, H);
+      ctx.globalAlpha = phase.pts;
+      pts.forEach(([x, y, k]) => { ctx.beginPath(); ctx.arc(X(x), Y(y), 4.5, 0, 7); if (foot(k)) { ctx.fillStyle = 'rgba(232,116,42,.75)'; ctx.fill(); } else { ctx.strokeStyle = 'rgba(120,128,142,.45)'; ctx.lineWidth = 1.4; ctx.stroke(); } });
+      ctx.globalAlpha = 1;
+      if (phase.line > 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, Wd, phase.line * H); ctx.clip();
+        const [a1, a2] = lineAt(1), [b1, b2] = lineAt(-1);
+        ctx.fillStyle = 'rgba(232,116,42,.12)'; ctx.beginPath(); ctx.moveTo(X(a1[0]), Y(a1[1])); ctx.lineTo(X(a2[0]), Y(a2[1])); ctx.lineTo(X(b2[0]), Y(b2[1])); ctx.lineTo(X(b1[0]), Y(b1[1])); ctx.fill();
+        ctx.strokeStyle = '#E8742A'; ctx.setLineDash([9, 7]); ctx.lineWidth = 2; seg(lineAt(1)); seg(lineAt(-1));
+        ctx.setLineDash([]); ctx.lineWidth = 4; seg(lineAt(0)); ctx.restore(); }
+      if (phase.hero > 0) { const e = 1 - Math.pow(1 - phase.hero, 3), x = X(hx), y = Y(1.1 - e * (1.1 - hy));
+        ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fillStyle = '#E8742A'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#18202E'; ctx.stroke();
+        if (phase.hero >= 1) { ctx.font = '600 20px "IBM Plex Sans", sans-serif'; ctx.fillStyle = '#18202E'; ctx.fillText('our sneaker', x + 24, y + 7); } }
+    };
+    const tween = (key, ms) => { if (STATIC) { phase[key] = 1; draw(); return; } const t0 = performance.now();
+      const f = () => { phase[key] = Math.min(1, (performance.now() - t0) / ms); draw(); if (phase[key] < 1) raf = requestAnimationFrame(f); }; f(); };
+    draw();
+    S.at(900, () => { growBars($('svmComp')); cap.innerHTML = 'Step 1: compress the photo into <b>50 numbers</b> (PCA).'; });
+    S.at(1800, () => { tween('pts', 600); cap.innerHTML = 'Step 2: every image becomes a point. <b style="color:#E8742A">Orange = footwear</b>, grey = the rest.'; });
+    S.at(2600, () => { tween('line', 700); cap.innerHTML = 'Step 3: draw the boundary with the <b>widest gap</b> between the groups.'; });
+    S.at(3500, () => { tween('hero', 900); cap.innerHTML = 'Step 4: place our sneaker and check which side it lands on.'; });
+    return () => cancelAnimationFrame(raf);
+  },
+  cnn(S) {
+    const box = $('cnnBox'), cap = $('cnnCap'), out = $('cnnProbs');
+    box.querySelectorAll('.on').forEach(e => e.classList.remove('on')); box.querySelectorAll('.neuron').forEach(n => n.style.background = '#fff');
+    resetBars(out); cap.innerHTML = '&nbsp;';
+    const show = g => box.querySelectorAll(`[data-g="${g}"]:not(line)`).forEach(e => e.classList.add('on'));
+    const lit = g => box.querySelectorAll(`#cnnWires line[data-g="${g}"]`).forEach(l => l.classList.add('on'));
+    S.at(900, () => { lit(0); cap.innerHTML = 'The photo passes through <b>learned filters</b>…'; });
+    S.at(1300, () => { show('A'); show('L1'); cap.innerHTML = 'Layer 1 finds <b>edges and outlines</b>.'; });
+    S.at(2000, () => lit(1));
+    S.at(2400, () => { show('B'); show('L2'); cap.innerHTML = 'Layer 2 combines them into <b>parts</b>: sole, toe, top line.'; });
+    S.at(3000, () => lit(2));
+    S.at(3400, () => { show('N'); show('Ln'); box.querySelectorAll('.neuron').forEach(n => n.style.background = `rgba(47,107,219,${n.dataset.v})`); cap.innerHTML = 'Neurons summarise the <b>whole shape</b> through the learned weights.'; });
+    S.at(4000, () => lit(3));
+    S.at(4500, () => growBars(out));
+  },
+  results(S) {
+    const root = $('rRows'); resetBars(root); root.querySelectorAll('.acc').forEach(a => a.textContent = '0%');
+    [0, 1, 2].forEach(i => S.at(500 + i * 200, () => { const row = root.querySelectorAll('.r-row')[i]; growBars(row);
+      const a = row.querySelector('.acc'), to = +a.dataset.to, t0 = performance.now();
+      const f = () => { const p = STATIC ? 1 : Math.min(1, (performance.now() - t0) / 1000); a.textContent = (to * (1 - Math.pow(1 - p, 3))).toFixed(1) + '%'; if (p < 1) requestAnimationFrame(f); }; f(); }));
+  },
+  shirt(S, slide) { resetBars(slide); S.at(1300, () => growBars(slide)); },
+};
+
+/* ===========================================
+   PRESENTATION CONTROLLER
+   Keys: ← → Space PgUp PgDn Home End · N notes · E edit · click a method panel to replay
    =========================================== */
 class SlidePresentation {
   constructor() {
-    this.slides = [...document.querySelectorAll('.slide')];
-    this.stage = document.getElementById('deckStage');
-    this.notesOpen = false; this.cleanup = null; this.current = -1;
-    this.slides.forEach((s, i) => {          // shared chrome: hairlines + page number
-      s.insertAdjacentHTML('beforeend', `<div class="hair t"></div><div class="hair b"></div><div class="pagenum">${String(i + 1).padStart(2, '0')}</div>`);
-      const b = builders[s.dataset.build]; if (b) b();
-    });
-    this.setupScale(); this.setupKeys(); this.setupTouch(); this.setupControls();
-    const h = parseInt(location.hash.slice(1), 10);
-    this.show(Number.isFinite(h) ? h - 1 : 0);
+    this.slides = [...document.querySelectorAll('.slide')]; this.stage = $('deckStage');
+    this.notesOpen = false; this.current = -1; this.sched = null; this.cleanup = null;
+    this.slides.forEach((s, i) => { s.insertAdjacentHTML('beforeend', `<div class="pagenum">${String(i + 1).padStart(2, '0')}</div>`); const b = B[s.dataset.build]; if (b) b(); });
+    document.querySelectorAll('.f-model').forEach(m => { m.style.cursor = 'pointer'; m.title = 'Click to replay'; m.onclick = () => this.play(this.current); });
+    this.setupScale(); this.setupKeys(); this.setupControls();
+    const h = parseInt(location.hash.slice(1), 10); this.show(Number.isFinite(h) ? h - 1 : 0);
   }
   setupScale() {
-    this.fit = () => {
-      const panel = document.getElementById('notesPanel'), avail = innerHeight - (this.notesOpen ? panel.offsetHeight : 0);
-      const f = Math.min(innerWidth / 1920, avail / 1080);
-      this.stage.style.transform = `translate(${(innerWidth - 1920 * f) / 2}px, ${(avail - 1080 * f) / 2}px) scale(${f})`;
-    };
+    this.fit = () => { const avail = innerHeight - (this.notesOpen ? $('notesPanel').offsetHeight : 0), f = Math.min(innerWidth / 1920, avail / 1080);
+      this.stage.style.transform = `translate(${(innerWidth - 1920 * f) / 2}px, ${(avail - 1080 * f) / 2}px) scale(${f})`; };
     this.fit(); addEventListener('resize', this.fit);
   }
   setupKeys() {
-    document.addEventListener('keydown', e => {
-      if (e.target.isContentEditable) return;
+    document.addEventListener('keydown', e => { if (e.target.isContentEditable) return;
       if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); this.show(this.current + 1); }
       else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); this.show(this.current - 1); }
-      else if (e.key === 'Home') this.show(0);
-      else if (e.key === 'End') this.show(this.slides.length - 1);
-      else if (e.key === 'n' || e.key === 'N') this.toggleNotes();
-    });
-    let lock = false;
-    addEventListener('wheel', e => { if (lock || e.target.closest('.notes-panel')) return; lock = true; setTimeout(() => lock = false, 700);
-      this.show(this.current + (e.deltaY > 0 ? 1 : -1)); }, { passive: true });
-  }
-  setupTouch() {
-    let x0 = null;
-    addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
-    addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0;
-      if (Math.abs(dx) > 50) this.show(this.current + (dx < 0 ? 1 : -1)); x0 = null; });
+      else if (e.key === 'Home') this.show(0); else if (e.key === 'End') this.show(this.slides.length - 1);
+      else if (e.key === 'n' || e.key === 'N') this.toggleNotes(); });
+    let x0 = null; addEventListener('touchstart', e => x0 = e.touches[0].clientX, { passive: true });
+    addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) this.show(this.current + (dx < 0 ? 1 : -1)); x0 = null; });
   }
   setupControls() {
-    document.getElementById('prevBtn').onclick = () => this.show(this.current - 1);
-    document.getElementById('nextBtn').onclick = () => this.show(this.current + 1);
-    document.getElementById('notesBtn').onclick = () => this.toggleNotes();
-    const ctr = document.getElementById('controls'); let t;
-    const wake = () => { ctr.classList.remove('idle'); clearTimeout(t); t = setTimeout(() => ctr.classList.add('idle'), 2500); };
+    $('prevBtn').onclick = () => this.show(this.current - 1); $('nextBtn').onclick = () => this.show(this.current + 1); $('notesBtn').onclick = () => this.toggleNotes();
+    const c = $('controls'); let t; const wake = () => { c.classList.remove('idle'); clearTimeout(t); t = setTimeout(() => c.classList.add('idle'), 2500); };
     addEventListener('mousemove', wake); wake();
   }
-  toggleNotes() {
-    this.notesOpen = !this.notesOpen;
-    document.getElementById('notesPanel').classList.toggle('open', this.notesOpen);
-    const b = document.getElementById('notesBtn'); b.textContent = this.notesOpen ? 'Hide notes' : 'Show notes'; b.classList.toggle('on', this.notesOpen);
-    this.fit();
+  toggleNotes() { this.notesOpen = !this.notesOpen; $('notesPanel').classList.toggle('open', this.notesOpen);
+    $('notesBtn').textContent = this.notesOpen ? 'Hide notes' : 'Show notes'; $('notesBtn').classList.toggle('on', this.notesOpen); this.fit(); }
+  play(i) {
+    if (this.sched) this.sched.stop(); if (this.cleanup) this.cleanup(); this.cleanup = null;
+    const s = this.slides[i], S = scheduler(); this.sched = S;
+    s.querySelectorAll('[data-at]').forEach(e => e.classList.remove('on'));
+    s.querySelectorAll('[data-at]').forEach(e => S.at(+e.dataset.at, () => e.classList.add('on')));
+    const h = enter[s.dataset.build]; if (h) this.cleanup = h(S, s) || null;
   }
   show(i) {
     i = Math.max(0, Math.min(i, this.slides.length - 1)); if (i === this.current) return;
-    if (this.cleanup) { this.cleanup(); this.cleanup = null; }
-    this.slides.forEach((s, j) => s.classList.toggle('active', j === i));
-    const s = this.slides[i]; s.classList.remove('visible'); void s.offsetWidth;
-    if (STATIC) s.classList.add('visible'); else requestAnimationFrame(() => this.slides.forEach((x, j) => x.classList.toggle('visible', j === i)));
-    this.current = i; history.replaceState(null, '', '#' + (i + 1));
-    document.getElementById('count').textContent = `${String(i + 1).padStart(2, '0')} / ${this.slides.length}`;
-    const n = s.querySelector('.notes');
-    document.getElementById('notesTitle').textContent = `Notes · slide ${i + 1}`;
-    document.getElementById('notesBody').innerHTML = n ? n.innerHTML : '<p>No notes for this slide.</p>';
-    const h = enter[s.dataset.enter]; if (h) { if (STATIC) this.cleanup = h(); else setTimeout(() => { if (this.current === i) this.cleanup = h(); }, 60); }
+    this.slides.forEach((s, j) => { s.classList.toggle('active', j === i); s.classList.toggle('visible', j === i); });
+    this.current = i; history.replaceState(null, '', (STATIC ? '?static' : location.pathname) + '#' + (i + 1));
+    $('count').textContent = `${String(i + 1).padStart(2, '0')} / ${this.slides.length}`;
+    const n = this.slides[i].querySelector('.notes'); $('notesTitle').textContent = `Notes · slide ${i + 1}`;
+    $('notesBody').innerHTML = n ? n.innerHTML : '<p>No notes for this slide.</p>';
+    this.play(i);
   }
 }
 
 /* ===========================================
-   INLINE EDITING — E key or hover top-left. Edits auto-save to this browser.
-   Ctrl+S downloads a copy of the HTML with your edits baked in.
+   INLINE EDITING — E key or hover top-left. Auto-saves in this browser; Ctrl+S downloads an edited copy.
    =========================================== */
-const ORIGINAL_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;   // snapshot before anything is drawn
-const STORE = 'cs432-deck-edits';
-const editables = [...document.querySelectorAll('.deck-stage h1, .deck-stage h2, .deck-stage p, .deck-stage .kicker, .deck-stage .tagchip, .deck-stage .notes')];
-editables.forEach((e, i) => e.dataset.e = i);
-const saved = JSON.parse(localStorage.getItem(STORE) || '{}');
-Object.entries(saved).forEach(([i, html]) => { if (editables[i]) editables[i].innerHTML = html; });
-
+const ORIGINAL_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+const STORE = 'cs432-deck-v2-edits', SEL = '.deck-stage h1, .deck-stage h2, .deck-stage h3, .deck-stage .lead, .deck-stage .p-goal p, .deck-stage .t-names div, .deck-stage .notes, .deck-stage .z-q b';
+const editables = [...document.querySelectorAll(SEL)]; editables.forEach((e, i) => e.dataset.e = i);
+Object.entries(JSON.parse(localStorage.getItem(STORE) || '{}')).forEach(([i, h]) => { if (editables[i]) editables[i].innerHTML = h; });
 const deck = new SlidePresentation();
-
 const editor = {
   isActive: false,
-  toggleEditMode() {
-    this.isActive = !this.isActive; document.body.classList.toggle('editing', this.isActive);
-    document.getElementById('editToggle').classList.toggle('active', this.isActive);
-    document.getElementById('editToggle').textContent = this.isActive ? 'Done editing' : 'Edit text';
-    editables.forEach(e => { if (!e.classList.contains('notes')) e.contentEditable = this.isActive; });
-    const nb = document.getElementById('notesBody'); nb.contentEditable = this.isActive;
-  },
+  toggle() { this.isActive = !this.isActive; document.body.classList.toggle('editing', this.isActive);
+    $('editToggle').classList.toggle('active', this.isActive); $('editToggle').textContent = this.isActive ? 'Done editing' : 'Edit text';
+    editables.forEach(e => { if (!e.classList.contains('notes')) e.contentEditable = this.isActive; }); $('notesBody').contentEditable = this.isActive; },
   persist() { const o = {}; editables.forEach((e, i) => o[i] = e.innerHTML); localStorage.setItem(STORE, JSON.stringify(o)); },
-  download() {
-    const doc = new DOMParser().parseFromString(ORIGINAL_HTML, 'text/html');
-    const targets = [...doc.querySelectorAll('.deck-stage h1, .deck-stage h2, .deck-stage p, .deck-stage .kicker, .deck-stage .tagchip, .deck-stage .notes')];
-    targets.forEach((t, i) => { if (editables[i]) t.innerHTML = editables[i].innerHTML; });
-    const blob = new Blob(['<!DOCTYPE html>\n' + doc.documentElement.outerHTML], { type: 'text/html' });
-    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'index.html' }); a.click();
-  },
+  download() { const doc = new DOMParser().parseFromString(ORIGINAL_HTML, 'text/html');
+    [...doc.querySelectorAll(SEL)].forEach((t, i) => { if (editables[i]) t.innerHTML = editables[i].innerHTML; });
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob(['<!DOCTYPE html>\n' + doc.documentElement.outerHTML], { type: 'text/html' })), download: 'index.html' }); a.click(); },
 };
-document.addEventListener('input', e => {
-  if (e.target.id === 'notesBody') { const n = deck.slides[deck.current].querySelector('.notes'); if (n) n.innerHTML = e.target.innerHTML; }
-  editor.persist();
-});
-document.getElementById('editToggle').addEventListener('click', () => editor.toggleEditMode());
-const hotzone = document.getElementById('hotzone'), editToggle = document.getElementById('editToggle'); let hideTimeout = null;
-hotzone.addEventListener('mouseenter', () => { clearTimeout(hideTimeout); editToggle.classList.add('show'); });
-hotzone.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
-editToggle.addEventListener('mouseenter', () => clearTimeout(hideTimeout));
-editToggle.addEventListener('mouseleave', () => { hideTimeout = setTimeout(() => { if (!editor.isActive) editToggle.classList.remove('show'); }, 400); });
-hotzone.addEventListener('click', () => editor.toggleEditMode());
-document.addEventListener('keydown', e => {
-  if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable) editor.toggleEditMode();
-  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); editor.download(); }
-});
+document.addEventListener('input', e => { if (e.target.id === 'notesBody') { const n = deck.slides[deck.current].querySelector('.notes'); if (n) n.innerHTML = e.target.innerHTML; } editor.persist(); });
+const hz = $('hotzone'), et = $('editToggle'); let hideT = null;
+et.addEventListener('click', () => editor.toggle()); hz.addEventListener('click', () => editor.toggle());
+hz.addEventListener('mouseenter', () => { clearTimeout(hideT); et.classList.add('show'); });
+hz.addEventListener('mouseleave', () => { hideT = setTimeout(() => { if (!editor.isActive) et.classList.remove('show'); }, 400); });
+et.addEventListener('mouseenter', () => clearTimeout(hideT));
+et.addEventListener('mouseleave', () => { hideT = setTimeout(() => { if (!editor.isActive) et.classList.remove('show'); }, 400); });
+document.addEventListener('keydown', e => { if ((e.key === 'e' || e.key === 'E') && !e.target.isContentEditable) editor.toggle();
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); editor.download(); } });
 </script>
 </body>
 </html>
